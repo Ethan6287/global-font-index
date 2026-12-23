@@ -8,3 +8,9 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .suggestionStage{position:relative;aspect-ratio:16/9;background-size:cover;background-position:center;container-type:inline-size;overflow:hidden}
 .suggestionStage span{position:absolute;transform:translate(-50%,-50%);font-size:6.25cqw;white-space:nowrap;max-width:90%;overflow:hidden}
 .suggestion .meta{flex-wrap:wrap}
+
+.cinemaPanel{margin:24px 0;padding:20px;border:1px solid #63533d;background:#20242a;border-radius:16px}
+.cinemaPanel h2{margin:8px 0}.cinemaPanel>p,.cinemaBody p{color:#bfc3ca;line-height:1.6}
+#cinemaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.cinemaSample{min-height:128px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#39302a,#171a20 75%);font-size:clamp(28px,4vw,48px);letter-spacing:.08em;padding:12px;text-align:center}
+.cinemaBody{padding:14px}.cinemaBody button{float:right}.cinemaBody p{font-size:14px}
