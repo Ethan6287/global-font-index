@@ -2,7 +2,7 @@ const {fonts,samples,matches,rank}=FontCatalog;
 const $=id=>document.getElementById(id);
 let saved=[];try{saved=JSON.parse(localStorage.getItem('font-favorites')||'[]');if(!Array.isArray(saved))saved=[]}catch{}
 let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
-const filters=['全部','中文','英文','日文','韩文','宋体','黑体','书法','手写','衬线','无衬线','艺术'];
+const filters=['全部','中文','英文','日文','韩文','宋体','黑体','书法','手写','衬线','无衬线','艺术','历史文字'];
 const loading=new Map();
 for(const lang of [...new Set(fonts.map(f=>f.lang))]){
  const option=document.createElement('option');option.value=lang;option.textContent=lang;$('scriptFilter').append(option);
@@ -54,18 +54,18 @@ function draw(){
  ctx.clearRect(0,0,w,h);
  if(image){const s=Math.max(w/image.width,h/image.height);ctx.drawImage(image,(w-image.width*s)/2,(h-image.height*s)/2,image.width*s,image.height*s)}
  const size=Number($('editSize').value);
- ctx.direction=['阿拉伯文','希伯来文'].includes(selected.lang)?'rtl':'ltr';
+ ctx.direction=['阿拉伯文','希伯来文','塔纳文','叙利亚文','腓尼基文'].includes(selected.lang)?'rtl':'ltr';
  ctx.font=size+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
  const x=w*Number($('posX').value)/100,y=h*Number($('posY').value)/100, text=$('editText').value;
  if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
  if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,size/12);ctx.lineJoin='round';ctx.strokeText(text,x,y,w*.9)}
  ctx.fillStyle=$('editColor').value;ctx.fillText(text,x,y,w*.9);
 }
-async function openEditor(f){
+async function openEditor(f,suggestion=null){
  selected=f;const version=++loadVersion;
  $('selectedName').textContent=f.name+' · 1280 × 720';
- $('editText').value=$('sample').value||samples[f.lang];$('editColor').value=$('color').value;
- $('editSize').value=80;$('posX').value=50;$('posY').value=50;
+ $('editText').value=suggestion?suggestion.text:($('sample').value||samples[f.lang]);$('editColor').value=suggestion?suggestion.color:$('color').value;
+ $('editSize').value=80;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
  $('editStatus').textContent='正在加载字体…';$('export').disabled=true;
  $('editor').showModal();draw();
  try{
@@ -81,7 +81,7 @@ $('favorites').onclick=()=>{only=!only;filter='全部';$('scriptFilter').value='
 $('upload').onchange=()=>{
  const file=$('upload').files[0];if(!file)return;
  const url=URL.createObjectURL(file), im=new Image();
- im.onload=()=>{if(bg)URL.revokeObjectURL(bg);bg=url;image=im;render()};
+ im.onload=()=>{if(bg)URL.revokeObjectURL(bg);bg=url;image=im;render();resetSuggestions()};
  im.onerror=()=>{URL.revokeObjectURL(url);$('upload').value='';alert('无法读取该图片。')};im.src=url;
 };
 $('clear').onclick=()=>{if(bg)URL.revokeObjectURL(bg);bg='';image=null;$('upload').value='';render()};
@@ -92,7 +92,7 @@ $('export').onclick=()=>{
  draw();let canvas=$('canvas'),out=canvas;
  if($('transparent').checked&&image){
  out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
- const ctx=out.getContext('2d');ctx.direction=['阿拉伯文','希伯来文'].includes(selected.lang)?'rtl':'ltr';ctx.font=Number($('editSize').value)+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const ctx=out.getContext('2d');ctx.direction=['阿拉伯文','希伯来文','塔纳文','叙利亚文','腓尼基文'].includes(selected.lang)?'rtl':'ltr';ctx.font=Number($('editSize').value)+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
  if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
  const x=1280*Number($('posX').value)/100,y=720*Number($('posY').value)/100,t=$('editText').value;
  if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,Number($('editSize').value)/12);ctx.lineJoin='round';ctx.strokeText(t,x,y,1152)}
@@ -101,3 +101,36 @@ $('export').onclick=()=>{
  out.toBlob(blob=>{if(!blob){$('editStatus').textContent='导出失败。';return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='font-title.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
 };
 render();
+
+function resetSuggestions(){
+ $('suggestions').replaceChildren();$('dismissRecommend').hidden=true;
+ $('recommend').disabled=!image;$('matchStatus').textContent=image?'图片已就绪，可以生成方案。':'请先在上方选择背景图片。';
+}
+$('recommend').onclick=()=>{
+ if(!image)return;
+ const text=$('sample').value.trim();
+ const lang=$('scriptFilter').value||(text&&Array.from(text).every(c=>c.codePointAt(0)<128)?'英文':'中文');
+ try{
+  const match=ImageMatch.suggest(image,fonts,samples,lang,$('mood').value,text);
+  $('suggestions').replaceChildren();$('dismissRecommend').hidden=false;
+  const a=match.analysis;
+  $('matchStatus').textContent='画面 '+(a.brightness<.34?'偏暗':a.brightness>.68?'明亮':'明暗适中')+' · '+(a.warmth>.12?'暖色':'中性色调')+' · '+(match.automatic?'建议风格 ':'所选风格 ')+match.mood+'。请根据画面内容挑选。';
+  for(const s of match.results){
+   const card=document.createElement('article');card.className='card suggestion';
+   const stage=document.createElement('div');stage.className='suggestionStage';
+   stage.style.backgroundImage='url("'+bg+'")';
+   const title=document.createElement('span');title.textContent=s.text;title.dir='auto';
+   title.style.fontFamily='"'+s.font.name+'",serif';title.style.color=s.color;
+   title.style.left=s.x+'%';title.style.top=s.y+'%';stage.append(title);
+   const meta=document.createElement('div');meta.className='meta';
+   const name=document.createElement('strong');name.textContent=s.font.name+' · '+s.font.style;
+   const edit=document.createElement('button');edit.textContent='编辑方案';edit.onclick=()=>openEditor(s.font,s);
+   meta.append(name,edit);card.append(stage,meta);$('suggestions').append(card);loadFont(s.font).catch(()=>{});
+  }
+  if(!match.results.length)$('matchStatus').textContent='该文字类别暂无候选字体。';
+ }catch{$('matchStatus').textContent='图片分析失败，请重新选择图片。'}
+};
+$('dismissRecommend').onclick=resetSuggestions;
+$('upload').addEventListener('change',()=>{resetSuggestions();$('recommend').disabled=true});
+$('clear').addEventListener('click',resetSuggestions);
+['sample','scriptFilter','mood'].forEach(id=>$(id).addEventListener('input',resetSuggestions));
