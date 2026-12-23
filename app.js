@@ -2,8 +2,9 @@ const {fonts,samples,matches,rank}=FontCatalog;
 const $=id=>document.getElementById(id);
 let saved=[];try{saved=JSON.parse(localStorage.getItem('font-favorites')||'[]');if(!Array.isArray(saved))saved=[]}catch{}
 let pageLimit=48,lastQuery='',fontReady=false;
+let backgroundBlob=null,backgroundVersion=0,compareNames=[];
 let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
-const filters=['全部','中文','英文','日文','韩文','宋体','黑体','书法','手写','衬线','无衬线','艺术','历史文字'];
+const filters=['全部','中文','英文','日文','韩文','宋体','黑体','楷体','书法','手写','衬线','无衬线','艺术','历史风格'];
 const loading=new Map();
 for(const lang of [...new Set(fonts.map(f=>f.lang))].sort((a,b)=>a.localeCompare(b,'zh-CN')){
  const option=document.createElement('option');option.value=lang;option.textContent=lang;$('scriptFilter').append(option);
@@ -47,30 +48,32 @@ function render(){
  const a=document.createElement('a');a.href=f.source;a.target='_blank';a.rel='noopener';a.textContent='来源与许可';
  const edit=document.createElement('button');edit.textContent='编辑标题';edit.onclick=()=>openEditor(f);
  links.append(a);if(f.licenseUrl){const lic=document.createElement('a');lic.href=f.licenseUrl;lic.target='_blank';lic.rel='noopener';lic.textContent=f.license;links.append(lic)}
- const coverage=document.createElement('button');coverage.textContent='字符覆盖';coverage.onclick=()=>openCoverage(f);links.append(coverage,edit);card.append(preview,meta,links);$('grid').append(card);
+ const coverage=document.createElement('button');coverage.textContent='字符覆盖';coverage.onclick=()=>openCoverage(f);const compare=document.createElement('button');compare.textContent=compareNames.includes(f.name)?'移出对比':'加入对比';compare.onclick=()=>toggleCompare(f);links.append(coverage,compare,edit);card.append(preview,meta,links);$('grid').append(card);
  preview.fontRecord=f;if(observer)observer.observe(preview);else loadFont(f).catch(()=>{});
  });
  $('moreFonts').hidden=list.length<=pageLimit;
  $('moreFonts').textContent='显示更多字体 · '+Math.min(48,Math.max(0,list.length-pageLimit))+' 款';
 }
-function draw(){
- if(!selected)return;
- const canvas=$('canvas'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
- ctx.clearRect(0,0,w,h);
- if(image){const s=Math.max(w/image.width,h/image.height);ctx.drawImage(image,(w-image.width*s)/2,(h-image.height*s)/2,image.width*s,image.height*s)}
- const size=Number($('editSize').value);
+function paintTitle(ctx,w,h,withBackground){
+ const scale=w/1280;ctx.clearRect(0,0,w,h);
+ if(withBackground&&image){const s=Math.max(w/image.width,h/image.height);ctx.drawImage(image,(w-image.width*s)/2,(h-image.height*s)/2,image.width*s,image.height*s)}
+ const size=Number($('editSize').value)*scale;
  ctx.direction=['阿拉伯文','希伯来文','塔纳文','叙利亚文','腓尼基文'].includes(selected.lang)?'rtl':'ltr';
  ctx.font=size+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
- const x=w*Number($('posX').value)/100,y=h*Number($('posY').value)/100, text=$('editText').value;
- if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
- if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,size/12);ctx.lineJoin='round';ctx.strokeText(text,x,y,w*.9)}
+ const x=w*Number($('posX').value)/100,y=h*Number($('posY').value)/100,text=$('editText').value;
+ if('letterSpacing' in ctx)ctx.letterSpacing=Number($('spacing').value)*scale+'px';
+ if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3*scale,size/12);ctx.lineJoin='round';ctx.strokeText(text,x,y,w*.9)}
  ctx.fillStyle=$('editColor').value;ctx.fillText(text,x,y,w*.9);
+}
+function draw(){
+ if(!selected)return;
+ const canvas=$('canvas');paintTitle(canvas.getContext('2d'),canvas.width,canvas.height,true);
 }
 async function openEditor(f,suggestion=null){
  selected=f;fontReady=false;const version=++loadVersion;
  $('selectedName').textContent=f.name+' · 1280 × 720';
  $('editText').value=suggestion?suggestion.text:($('sample').value||FontCatalog.sampleFor(f));$('editColor').value=suggestion?suggestion.color:$('color').value;
- $('editSize').value=80;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
+ $('editSize').value=80;$('editSpacing').value=$('spacing').value;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
  $('editStatus').textContent='正在加载字体…';$('export').disabled=true;
  $('editor').showModal();draw();
  try{
@@ -83,33 +86,42 @@ async function openEditor(f,suggestion=null){
 }
 ['sample','search','size','color','spacing','mood','scriptFilter'].forEach(id=>$(id).addEventListener('input',render));
 $('favorites').onclick=()=>{only=!only;filter='全部';$('scriptFilter').value='';render()};
-$('upload').onchange=()=>{
+function setBackgroundBlob(file){
+ const version=++backgroundVersion,url=URL.createObjectURL(file),im=new Image();
+ return new Promise((resolve,reject)=>{
+  im.onload=()=>{
+   if(version!==backgroundVersion){URL.revokeObjectURL(url);reject(new Error('已取消'));return}
+   if(bg)URL.revokeObjectURL(bg);bg=url;image=im;backgroundBlob=file;render();resetSuggestions();resolve();
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('无法读取图片'))};im.src=url;
+ });
+}
+function clearBackground(){
+ backgroundVersion++;if(bg)URL.revokeObjectURL(bg);bg='';image=null;backgroundBlob=null;$('upload').value='';render();resetSuggestions();
+}
+$('upload').onchange=async()=>{
  const file=$('upload').files[0];if(!file)return;
- const url=URL.createObjectURL(file), im=new Image();
- im.onload=()=>{if(bg)URL.revokeObjectURL(bg);bg=url;image=im;render();resetSuggestions()};
- im.onerror=()=>{URL.revokeObjectURL(url);$('upload').value='';alert('无法读取该图片。')};im.src=url;
+ try{await setBackgroundBlob(file)}catch{$('upload').value='';$('matchStatus').textContent='无法读取该图片，请重新选择。'}
 };
-$('clear').onclick=()=>{if(bg)URL.revokeObjectURL(bg);bg='';image=null;$('upload').value='';render()};
+$('clear').onclick=clearBackground;
 ['editText','editSize','posX','posY','editColor','outline'].forEach(id=>$(id).addEventListener('input',draw));
 $('closeEditor').onclick=()=>$('editor').close();
 $('editor').addEventListener('close',()=>{loadVersion++;selected=null;fontReady=false});
 $('export').onclick=()=>{
- draw();let canvas=$('canvas'),out=canvas;
- if($('transparent').checked&&image){
- out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
- const ctx=out.getContext('2d');ctx.direction=['阿拉伯文','希伯来文','塔纳文','叙利亚文','腓尼基文'].includes(selected.lang)?'rtl':'ltr';ctx.font=Number($('editSize').value)+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
- if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
- const x=1280*Number($('posX').value)/100,y=720*Number($('posY').value)/100,t=$('editText').value;
- if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,Number($('editSize').value)/12);ctx.lineJoin='round';ctx.strokeText(t,x,y,1152)}
- ctx.fillStyle=$('editColor').value;ctx.fillText(t,x,y,1152);
- }
- out.toBlob(blob=>{if(!blob){$('editStatus').textContent='导出失败。';return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='font-title.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
+ if(!selected||!fontReady||FontCatalog.checkCoverage(selected,$('editText').value).missing.length)return;
+ const [w,h]=$('exportResolution').value.split('x').map(Number),out=document.createElement('canvas');
+ out.width=w;out.height=h;paintTitle(out.getContext('2d'),w,h,!$('transparent').checked);
+ out.toBlob(blob=>{if(!blob){$('editStatus').textContent='导出失败。';return}
+  const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='font-title-'+w+'x'+h+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ },'image/png');
 };
+$('editSpacing').oninput=()=>{$('spacing').value=$('editSpacing').value;$('spacingValue').textContent=$('spacing').value+' px';draw()};
+
 render();
 
 function resetSuggestions(){
  $('suggestions').replaceChildren();$('dismissRecommend').hidden=true;
- $('recommend').disabled=!image;$('matchStatus').textContent=image?'图片已就绪，可以生成方案。':'请先在上方选择背景图片。';
+ $('recommend').disabled=!image;$('matchStatus').textContent=image?'画面已就绪，可以生成方案。':'请先选择背景图片或截取视频画面。';
 }
 $('recommend').onclick=()=>{
  if(!image)return;
@@ -136,7 +148,7 @@ $('recommend').onclick=()=>{
  }catch{$('matchStatus').textContent='图片分析失败，请重新选择图片。'}
 };
 $('dismissRecommend').onclick=resetSuggestions;
-$('upload').addEventListener('change',()=>{resetSuggestions();$('recommend').disabled=true});
+$('upload').addEventListener('change',()=>{$('recommend').disabled=true});
 $('clear').addEventListener('click',resetSuggestions);
 ['sample','scriptFilter','mood'].forEach(id=>$(id).addEventListener('input',resetSuggestions));
 

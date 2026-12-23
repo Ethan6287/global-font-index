@@ -33,3 +33,21 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 #coverageDialog p{line-height:1.6;overflow-wrap:anywhere}
 #coverageDialog .rightsActions{justify-content:flex-start}
 #coverageText{margin-top:6px}
+
+.headerActions,.studioNav{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.studioNav{margin-bottom:22px;gap:18px}.studioNav a{text-decoration:none;font-size:14px}.studioNav a:hover{text-decoration:underline}
+.videoPanel{border:1px solid #63533d;border-radius:16px;background:#20242a;padding:18px;margin:20px 0}
+.videoPanel summary{cursor:pointer;color:#efc98f;font-weight:700}.videoPanel p{color:#bfc3ca;line-height:1.6}
+#videoStage{display:grid;gap:12px;margin-top:14px;max-width:680px}
+#videoPreview{width:100%;max-height:360px;background:#14171b;border-radius:8px}
+#videoStage button{justify-self:start;border-color:#d8af70;color:#efc98f}
+#gallery{margin:24px 0 36px;scroll-margin-top:12px}
+#compareGrid,#projectList{display:grid;gap:12px;margin:14px 0}
+#compareGrid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.compareStage{aspect-ratio:16/9;background:#30343a center/cover;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:12px}
+.compareStage span{font-size:clamp(22px,4vw,42px);overflow-wrap:anywhere}
+.compareInfo,.projectCard{padding:14px}.compareInfo p,.projectCard p{overflow-wrap:anywhere}
+.compareInfo .rightsActions,.projectCard .rightsActions{justify-content:flex-start}
+#saveProjectForm{display:grid;gap:14px}#saveProjectForm .rightsActions{justify-content:flex-start}
+#saveProjectDialog{width:min(440px,94vw)}
+@media(max-width:650px){header{gap:12px;align-items:flex-start;flex-direction:column}.headerActions button{font-size:13px}.studioNav{gap:12px}}

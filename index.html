@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=03"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=03studio1"></head>
 <body>
-<header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><button id="favorites">♡ 收藏夹 <span id="count">0</span></button></header>
+<header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button></div></header>
 <main>
+<nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#videoPanel">视频截帧</a><a href="#cinemaReference">影视参考</a><a href="#rightsCatalog">授权目录</a></nav>
 <section class="intro"><div class="eyebrow">TYPE EXPLORER / 01</div><h1>找到属于画面的字体</h1><p>搜索、比较并编辑标题。当前收录 <strong id="catalogCount"></strong> 款字体。</p></section>
 <section class="controls" aria-label="预览设置">
 <label>标题文字<input id="sample" placeholder="留空使用各语言示例" maxlength="100"></label>
@@ -10,22 +11,39 @@
 <div class="row"><label>背景图片<input id="upload" type="file" accept="image/*"></label><button id="clear">清除背景</button><label>文字颜色<input id="color" type="color" value="#eee7d6"></label></div>
 <div class="row"><label>文字类别<select id="scriptFilter"><option value="">全部文字</option></select></label><label>风格排序<select id="mood"><option value="">默认顺序</option><option>历史</option><option>武侠</option><option>科幻</option><option>浪漫</option><option>动作</option><option>文艺</option><option>悬疑</option><option>现代</option></select></label><label>预览字距 <output id="spacingValue">0 px</output><input id="spacing" type="range" min="-2" max="12" value="0"></label></div>
 </section>
+<details id="videoPanel" class="videoPanel">
+<summary>本地视频截帧</summary>
+<p>选择浏览器支持的视频，定位画面并截取一帧生成标题建议。视频留在本机，导出为静态 PNG。</p>
+<label>选择视频<input id="videoFile" type="file" accept="video/*"></label>
+<div id="videoStage" hidden><video id="videoPreview" controls playsinline preload="auto"></video>
+<label>定位画面 <output id="videoTime">0.00 秒</output><input id="videoSeek" type="range" min="0" max="1" step="0.01" value="0"></label>
+<button id="captureFrame" disabled>截取画面并生成方案</button></div>
+<p id="videoStatus" role="status">选择本地视频后，可定位画面并截取一帧。</p>
+</details>
 <section class="recommendPanel" aria-label="图片辅助推荐">
 <div class="eyebrow">IMAGE MATCH / 02</div>
 <h2>图片辅助推荐</h2>
-<p>上传背景图片后，根据画面色彩、亮度和留白推荐标题方案。</p>
+<p>选择图片或截取视频画面后，根据画面色彩、亮度和留白推荐标题方案。</p>
 <button id="recommend" disabled>生成 6 个标题方案</button>
 <button id="dismissRecommend" hidden>收起方案</button>
-<p id="matchStatus" role="status">请先在上方选择背景图片。</p>
+<p id="matchStatus" role="status">请先选择背景图片或截取视频画面。</p>
 <div id="suggestions"></div>
 </section>
-<section class="cinemaPanel" aria-label="中文影视标题参考">
+<section id="gallery" aria-label="字体画廊">
+<nav id="filters" aria-label="字体分类"></nav>
+<div class="results"><h2 id="heading">字体画廊</h2><span id="total" aria-live="polite"></span></div>
+<p class="notice">字体在线加载。点击「字符覆盖」检查常规字符映射，编辑器会提示缺字。点击「编辑标题」可导出 PNG。来源页面提供许可信息。</p>
+<div id="grid"></div>
+<button id="moreFonts" hidden>显示更多字体</button>
+<p id="compareHint" class="notice" role="status">尚未选择字体。</p>
+</section>
+<section id="cinemaReference" class="cinemaPanel" aria-label="中文影视标题参考">
 <div class="eyebrow">CHINESE CINEMA / 03</div>
 <h2>中文影视标题参考</h2>
 <p>从影视作品的题材出发，探索可编辑的字体与配色方向。示例使用推荐字体，原作字标的字体尚未核实。</p>
 <div id="cinemaGrid"></div>
 </section>
-<section class="rightsPanel" aria-label="影视字标授权目录">
+<section id="rightsCatalog" class="rightsPanel" aria-label="影视字标授权目录">
 <div class="eyebrow">TITLE LICENSING / 04</div>
 <h2>影视字标授权目录</h2>
 <p>浏览中英文影视作品资料，准备授权申请。当前目录仅提供作品参考，原始字标和字体尚未获得授权。</p>
@@ -38,19 +56,16 @@
 <div id="rightsGrid"></div>
 <p class="notice">替代字体编辑使用字体库中的字体。作品名称仅用于资料索引，申请资料在本地保存或下载。平台暂未接通授权审核、交易和分账。</p>
 </section>
-<nav id="filters" aria-label="字体分类"></nav>
-<div class="results"><h2 id="heading">字体画廊</h2><span id="total" aria-live="polite"></span></div>
-<p class="notice">字体在线加载。点击「字符覆盖」检查常规字符映射，编辑器会提示缺字。点击「编辑标题」可导出 PNG。来源页面提供许可信息。</p>
-<div id="grid"></div>
-<button id="moreFonts" hidden>显示更多字体</button>
+
 </main>
 <dialog id="editor"><div class="dialogHead"><h2>编辑标题</h2><button id="closeEditor" aria-label="关闭">×</button></div>
 <p id="selectedName"></p>
 <div class="editorStage"><canvas id="canvas" width="1280" height="720"></canvas></div>
 <div class="row"><label>标题文字<input id="editText" maxlength="100"></label><label>字号<input id="editSize" type="range" min="20" max="180" value="80"></label></div>
 <div class="row"><label>水平位置<input id="posX" type="range" min="5" max="95" value="50"></label><label>垂直位置<input id="posY" type="range" min="5" max="95" value="50"></label><label>文字颜色<input id="editColor" type="color" value="#eee7d6"></label></div>
+<div class="row"><label>编辑字距<input id="editSpacing" type="range" min="-2" max="12" value="0"></label><label>导出尺寸<select id="exportResolution"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option></select></label></div>
 <div class="row"><label><input id="outline" type="checkbox"> 添加深色描边</label><label><input id="transparent" type="checkbox" checked> 导出透明背景</label></div>
-<p id="editStatus" role="status"></p><button id="export">导出 PNG</button></dialog>
+<p id="editStatus" role="status"></p><div class="rightsActions"><button id="export">导出 PNG</button><button id="saveProject" type="button">保存项目草稿</button></div></dialog>
 <dialog id="rightsDialog" aria-labelledby="rightsDialogTitle">
 <div class="dialogHead"><h2 id="rightsDialogTitle"></h2><button id="rightsClose" type="button" aria-label="关闭">×</button></div>
 <p id="rightsContext"></p>
@@ -65,4 +80,20 @@
 <p class="notice">根据一个官方字体文件的常规字符映射检查。不同字重、变体、连字和复杂文字排版效果可能不同。</p>
 <div class="rightsActions"><a id="coverageLicense" target="_blank" rel="noopener">许可原文</a><a id="coverageSource" target="_blank" rel="noopener">映射来源文件</a></div>
 </dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="app.js?v=03"></script><script src="cinema.js?v=1"></script><script src="rights-catalog.js?v=1"></script><script src="market.js?v=1"></script></body></html>
+<dialog id="compareDialog" aria-labelledby="compareTitle">
+<div class="dialogHead"><h2 id="compareTitle">字体并排对比</h2><button id="compareClose" aria-label="关闭">×</button></div>
+<label>统一标题文字<input id="compareText" maxlength="100"></label>
+<p class="notice">最多四款字体使用相同文字和背景。</p>
+<div id="compareGrid"></div><button id="compareClear">清空对比</button>
+</dialog>
+<dialog id="projectsDialog" aria-labelledby="projectsTitle">
+<div class="dialogHead"><h2 id="projectsTitle">项目草稿</h2><button id="projectsClose" aria-label="关闭">×</button></div>
+<p>草稿保存在当前浏览器，包含标题设置和当时的背景画面。清除浏览器数据可能删除草稿。</p>
+<p id="projectStatus" role="status"></p><div id="projectList"></div>
+</dialog>
+<dialog id="saveProjectDialog" aria-labelledby="saveProjectTitle">
+<h2 id="saveProjectTitle">保存项目草稿</h2>
+<form id="saveProjectForm"><label>项目名称<input id="projectName" required maxlength="60"></label>
+<div class="rightsActions"><button id="saveProjectSubmit" type="submit">保存到当前浏览器</button><button id="saveProjectCancel" type="button">取消</button></div></form>
+</dialog>
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="app.js?v=03studio1"></script><script src="cinema.js?v=1"></script><script src="rights-catalog.js?v=1"></script><script src="market.js?v=1"></script><script src="studio.js?v=1"></script></body></html>
