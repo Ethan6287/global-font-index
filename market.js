@@ -19,16 +19,16 @@
  function render(){
  const q=by("rightsSearch").value.trim().toLowerCase(),lang=by("rightsLanguage").value,type=by("rightsType").value,
   evidence=by("rightsEvidence").value,mood=by("rightsMood").value,sort=by("rightsSort").value,edition=by("rightsEdition").value,languageBasis=by("rightsLanguageBasis").value;
- const list=RightsCatalog.filter(r=>(!lang||r.language===lang)&&(!type||r.type===type)&&(!evidence||(evidence==="source"?!!ScreenEvidence.get(r):evidence==="local"?!!savedFor(r):!ScreenEvidence.get(r)&&!savedFor(r)))&&(!mood||r.mood===mood)&&(!edition||String(r.edition||1)===edition)&&(!languageBasis||(languageBasis==="inferred"?!!r.languageBasis:!r.languageBasis))&&
+ const list=RightsCatalog.filter(r=>(!lang||r.language===lang)&&(!type||r.type===type)&&(!evidence||(evidence==="source"?!!ScreenEvidence.get(r):evidence==="local"?!!savedFor(r)||ScreenInkStore.has(r.id):!ScreenEvidence.get(r)&&!savedFor(r)&&!ScreenInkStore.has(r.id)))&&(!mood||r.mood===mood)&&(!edition||String(r.edition||1)===edition)&&(!languageBasis||(languageBasis==="inferred"?!!r.languageBasis:!r.languageBasis))&&
   [r.title,r.alternate,ScreenArt.genreFor(r),r.mood,r.id].join(" ").toLowerCase().includes(q));
  if(sort==="links")list.sort((a,b)=>(b.links||0)-(a.links||0));
  else if(sort==="year")list.sort((a,b)=>(b.year||0)-(a.year||0));
  else if(sort==="imdb"||sort==="douban")list.sort((a,b)=>(ranks[a.id]?.[sort]??Infinity)-(ranks[b.id]?.[sort]??Infinity));
  if(observer)observer.disconnect();
- root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 部作品";
+ ScreenInkStore.clearUrls();root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 部作品";
  if(!list.length)root.append(el("p","没有匹配的作品，请调整筛选。"));
  for(const r of list.slice(0,limit)){
-  const base=ScreenArt.detail(r),saved=savedFor(r),evidence=ScreenEvidence.get(r);
+  const base=ScreenArt.detail(r),saved=savedFor(r),evidence=ScreenEvidence.get(r),hasInk=ScreenInkStore.has(r.id);
   const art=saved?{...base,font:saved.font,weight:saved.weight,tracking:saved.tracking,direction:saved.direction,
    colors:[saved.color,saved.color,saved.background],basis:"本机海报近似方案",
    shape:"基于所选字体的轮廓近似",stroke:"需与原海报逐字比较",layout:saved.direction==="vertical"?"竖排":"横排",
@@ -44,15 +44,16 @@
    stage.replaceChildren(label,title);
    if(font){if(observer)observer.observe(title);else loadFont(font,art.weight).catch(()=>{})}
   }
-  if(saved)showPreview();
+  if(hasInk)stage.append(el("small","正在读取本机海报字标","screenStageLabel"));
+  else if(saved)showPreview();
   else{
    stage.append(el("small","原版字标未收录","screenStageLabel"),action("查看排版示意",showPreview));
   }
   const body=el("div",undefined,"screenBody"),top=el("div",undefined,"rightsCardTop");
-  top.append(el("span",[r.languageBasis?"中文地区作品 · 语言待核实":r.language,r.type,r.year||"年份待补充"].join(" · ")),el("span",saved?"本机匹配":evidence?"有出处资料":"字标待核实","rightsBadge"));
+  top.append(el("span",[r.languageBasis?"中文地区作品 · 语言待核实":r.language,r.type,r.year||"年份待补充"].join(" · ")),el("span",hasInk?"本机海报字标":saved?"本机匹配":evidence?"有出处资料":"字标待核实","rightsBadge"));
   body.append(top,el("h3",r.title));
   if(r.alternate&&r.alternate!==r.title)body.append(el("p",r.alternate,"rightsAlt"));
-  body.append(el("p",art.genre+" · "+art.genreBasis+" · 原版字标未收录","rightsAlt"));
+  body.append(el("p",art.genre+" · "+art.genreBasis+" · "+(hasInk?"本机提取字标":"原版字标未收录"),"rightsAlt"));
   if(evidence){
    const note=el("div",undefined,"screenEvidence");
    note.append(el("strong",evidence.kind+" · "+evidence.credit),el("p",evidence.summary));
@@ -80,6 +81,7 @@
   if(font)actions.append(action(saved?"编辑本机方案":"编辑排版示意",()=>openEditor(font,proposal)));
   actions.append(action("用本片海报匹配",()=>ScreenPosterMatches.open(r)));
   if(saved)actions.append(action("清除本机方案",()=>ScreenPosterMatches.remove(r.id)));
+  if(hasInk)actions.append(action("移除本机字标",()=>ScreenInkStore.remove(r.id)));
   const alt=FontCatalog.fonts.find(f=>f.name===art.alternative);
   if(alt)actions.append(action("备选字体",()=>openEditor(alt,{...proposal,weight:fontWeightFor(alt,art.weight)})));
   actions.append(action("授权申请草稿",()=>open("request",r)),action("研究笔记",()=>CreatorResearch.open(r.id)));
@@ -90,6 +92,7 @@
    link("豆瓣查询","https://search.douban.com/movie/subject_search?search_text="+encodeURIComponent(r.title)));
   if(r.wikidata&&r.wikidata!==r.source)sources.append(link("Wikidata",r.wikidata));
   body.append(actions,sources,el("small","目录编号 "+r.id,"rightsAlt"));card.append(body);root.append(card);
+  if(hasInk)ScreenInkStore.attach(r.id,stage);
  }
  by("rightsMore").hidden=list.length<=limit;by("rightsMore").textContent="显示更多 · "+Math.min(24,Math.max(0,list.length-limit))+" 部";
 }
@@ -180,6 +183,6 @@
   catch{by("rankStatus").textContent="无法清除本地排名。"}
  };
  ["rightsSearch","rightsLanguage","rightsType","rightsMood","rightsSort","rightsEdition","rightsLanguageBasis","rightsEvidence"].forEach(id=>by(id).addEventListener("input",()=>{limit=24;render()}));
- by("rightsMore").onclick=()=>{limit+=24;render()};document.addEventListener("creator-research-updated",render);document.addEventListener("screen-poster-match-updated",render);render();
+ by("rightsMore").onclick=()=>{limit+=24;render()};document.addEventListener("creator-research-updated",render);document.addEventListener("screen-poster-match-updated",render);document.addEventListener("screen-ink-updated",render);render();
 })();
 

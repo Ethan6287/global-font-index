@@ -129,3 +129,4 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 #inkPreview,#inkTexture{background-color:#444;background-image:conic-gradient(#666 25%,#444 0 50%,#666 0 75%,#444 0);background-size:18px 18px}
 .inkTextureWrap{margin-top:12px}.inkStudio .row{margin:12px 0}
 @media(max-width:650px){.inkViews{grid-template-columns:1fr}}
+.screenInkImage{display:block;max-width:100%;max-height:150px;width:auto;height:auto;object-fit:contain}

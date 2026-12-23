@@ -15,8 +15,10 @@
   function info() {
     by('posterLinked').textContent = linked ? '关联作品 · ' + linked.title + '。请框选对应版本的海报剧名。' : '当前为独立海报匹配。';
     by('posterUnlink').hidden = !linked;
+    document.dispatchEvent(new Event('screen-poster-link-changed'));
   }
   const api = {
+    current() { return linked; },
     open(work) {
       linked = work; by('posterTitle').value = work.title.slice(0, 40);
       by('posterOutput').value = work.title; by('posterVersion').value = ''; by('posterSource').value = '';

@@ -4,9 +4,14 @@
   const sg = source.getContext('2d', {willReadFrequently:true});
   const pg = preview.getContext('2d');
   let pixels = null, sample = null, edits = null, mask = null, selected = 0;
-  let painting = false, last = null, renderVersion = 0, frame = 0;
+  let painting = false, last = null, renderVersion = 0, frame = 0, linkedAtCrop=null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const status = message => { by('inkStatus').textContent = message; };
+  function syncSave(){
+    const work=ScreenPosterMatches.current();
+    by('inkSaveWork').disabled=!selected||!work||work.id!==linkedAtCrop;
+  }
+  document.addEventListener('screen-poster-link-changed',syncSave);
   function hsv(r,g,b) {
     const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
     let h=0;
@@ -19,7 +24,7 @@
   }
   function reset() {
     sample=null; selected=0; edits=pixels?new Int8Array(source.width*source.height):null;
-    mask=null; clearResult(); by('inkDownload').disabled=true; by('inkRender').disabled=true;
+    mask=null; clearResult(); by('inkDownload').disabled=true; by('inkRender').disabled=true;syncSave();
     if(pixels) pg.clearRect(0,0,preview.width,preview.height);
   }
   function update() {
@@ -47,7 +52,7 @@
       out.data[i]=r;out.data[i+1]=g;out.data[i+2]=b;out.data[i+3]=alpha;
     }
     pg.putImageData(out,0,0);
-    by('inkDownload').disabled=!selected; by('inkRender').disabled=!selected;
+    by('inkDownload').disabled=!selected; by('inkRender').disabled=!selected;syncSave();
     clearResult();
     status(selected?'已提取 '+Math.round(selected/(w*h)*100)+'% 的框选区域。检查预览，必要时调整容差或擦除背景。':'未选中笔画，请重新取色或调整容差。');
   }
@@ -80,11 +85,11 @@
     source.height=preview.height=Math.max(1,Math.round(sh*scale));
     sg.drawImage(image,image.naturalWidth*box.x,image.naturalHeight*box.y,sw,sh,0,0,source.width,source.height);
     pixels=sg.getImageData(0,0,source.width,source.height).data;
-    reset();autoSample();
+    linkedAtCrop=ScreenPosterMatches.current()?.id||null;reset();autoSample();
     if(!by('inkText').value)by('inkText').value=by('posterTitle').value;
   });
   document.addEventListener('poster-crop-cleared',()=>{
-    pixels=null;reset();source.width=preview.width=1;source.height=preview.height=1;
+    pixels=null;linkedAtCrop=null;reset();source.width=preview.width=1;source.height=preview.height=1;
     status('请先选择海报并框选标题。');
   });
   function point(e){
@@ -143,6 +148,17 @@
     },'image/png');
   }
   by('inkDownload').onclick=()=>{const c=trimCanvas(preview);if(c)download(c,'poster-lettering.png')};
+  by('inkSaveWork').onclick=async()=>{
+    const work=ScreenPosterMatches.current(),c=trimCanvas(preview);
+    if(!work||work.id!==linkedAtCrop||!c)return;
+    if(ScreenInkStore.has(work.id)&&!confirm('替换这部作品保存在本机的字标图片？'))return;
+    try{
+      const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+      if(!blob)throw Error();
+      await ScreenInkStore.save(work.id,blob,by('posterVersion').value.trim());
+      status('已保存到本机作品卡片 · '+work.title+'。图片不会上传。');
+    }catch{status('本机存储失败，请下载 PNG 备份。')}
+  };
   const fonts=FontCatalog.fonts;
   for(let i=0;i<fonts.length;i++){
     const o=document.createElement('option');o.value=String(i);o.textContent=fonts[i].name+' · '+fonts[i].lang;
