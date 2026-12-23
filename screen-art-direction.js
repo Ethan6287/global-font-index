@@ -164,7 +164,9 @@ Stranger Things 3|classic|可用衬线与宽字距，注意数字层次。`;
   const variant=c?.variant||choices[hash%choices.length],v=variants[variant]||variants.classic;
   const available=v.fonts.map(name=>fontMap.get(name)).filter(f=>f&&FontCatalog.checkCoverage(f,work.title).known&&!FontCatalog.checkCoverage(f,work.title).missing.length);
   const fallback=fontMap.get(work.substitute);
-  if(fallback&&!available.includes(fallback))available.push(fallback);
+  if(fallback&&!available.includes(fallback)){
+   const c=FontCatalog.checkCoverage(fallback,work.title);if(c.known&&!c.missing.length)available.push(fallback);
+  }
   const font=available[0]||fallback;
   const preferredFont=font&&v.fonts.includes(font.name);
   const direction=v.direction==="vertical"&&work.language==="中文"&&Array.from(work.title).length<=6&&/^[\p{Script=Han}]+$/u.test(work.title)?"vertical":"horizontal";
@@ -181,3 +183,4 @@ Stranger Things 3|classic|可用衬线与宽字距，注意数字层次。`;
  }
  root.ScreenArt={detail,weightFor,genreFor};
 })(globalThis);
+

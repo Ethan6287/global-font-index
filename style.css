@@ -114,3 +114,9 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .callCard img{display:block;max-width:100%;max-height:250px;object-fit:contain;margin:10px auto}
 .callSection details{margin:16px 0}
 .callSection a{color:#e7c98e}
+
+.screenStage{position:relative;gap:8px;flex-direction:column}
+.screenStageLabel{font:500 12px/1.4 system-ui,sans-serif;letter-spacing:normal;color:#d9c89d}
+.screenEvidence{border-left:2px solid #cba96b;padding:8px 12px;margin:10px 0;background:#25282e;border-radius:6px}
+.screenEvidence p{margin:5px 0;font-size:14px}
+

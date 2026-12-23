@@ -1,6 +1,6 @@
 (function () {
   const by = id => document.getElementById(id);
-  const keys = ['font-favorites', 'gfi-creator-preferences-v1', 'gfi-creator-styles-v1', 'gfi-screen-research-v1', 'gfi-calligraphy-references-v1'];
+  const keys = ['font-favorites', 'gfi-creator-preferences-v1', 'gfi-creator-styles-v1', 'gfi-screen-research-v1', 'gfi-calligraphy-references-v1', 'gfi-screen-poster-matches-v1'];
   const status = message => { by('transferStatus').textContent = message; };
   const dataURL = blob => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -58,3 +58,4 @@
     finally { by('transferImport').value = ''; }
   };
 })();
+

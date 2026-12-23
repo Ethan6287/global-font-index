@@ -1,6 +1,7 @@
 (function(){
  const by=id=>document.getElementById(id),canvas=by('posterCanvas'),ctx=canvas.getContext('2d');
  const crop=by('posterCrop'),cropCtx=crop.getContext('2d');
+ let localFont=null;
  let image=null,url='',box={x:.12,y:.32,w:.76,h:.36},drag=null,revision=0;
  document.querySelector('a[href="#posterPanel"]').addEventListener('click',()=>{by('posterPanel').open=true});
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -61,7 +62,7 @@
   by('posterFile').value='';by('posterWorkspace').hidden=true;by('posterMatch').disabled=true;
   by('posterResults').replaceChildren();by('posterAnalysis').textContent='';by('posterStatus').textContent='请选择本地海报。';
  };
- ['posterTitle','posterDirection','posterTone'].forEach(id=>by(id).addEventListener('input',()=>{invalidate();if(image)by('posterStatus').textContent='设置已更新，可以重新匹配。'}));
+ ['posterTitle','posterDirection','posterTone','posterRange'].forEach(id=>by(id).addEventListener('input',()=>{invalidate();if(image)by('posterStatus').textContent='设置已更新，可以重新匹配。'}));
  function median(a){a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||0}
  function hex(rgb){return '#'+rgb.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('')}
  function luminance(r,g,b){return .2126*r+.7152*g+.0722*b}
@@ -71,7 +72,7 @@
    minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);count++;
   }
   if(!count)return null;
-  const bw=maxX-minX+1,bh=maxY-minY+1,N=32,ink=new Float32Array(N*N),area=new Float32Array(N*N);
+  const bw=maxX-minX+1,bh=maxY-minY+1,N=48,ink=new Float32Array(N*N),area=new Float32Array(N*N);
   for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
    const i=Math.min(N-1,Math.floor((y-minY)*N/bh))*N+Math.min(N-1,Math.floor((x-minX)*N/bw));
    area[i]++;if(mask[y*w+x])ink[i]++;
@@ -119,14 +120,15 @@
   let sumDist=0;for(const d of dist)sumDist+=d;
   return {desc,stroke:2*sumDist/count,color:hex(colors.map(median)),background:hex(bg),fraction:count/(w*h)};
  }
+ function family(f){return f.localFamily||f.name}
  function renderGlyphs(f,weight,text,direction,tracking){
   const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true}),chars=Array.from(text);
   c.width=direction==='vertical'?240:1400;c.height=direction==='vertical'?1400:240;
-  let size=80,gap=tracking;g.font=weight+' '+size+'px "'+f.name+'", serif';
+  let size=80,gap=tracking;g.font=weight+' '+size+'px "'+family(f)+'", serif';
   g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';
   if(direction==='vertical'){
    const total=chars.length*size+(chars.length-1)*gap,s=Math.min(1,(c.height-20)/Math.max(1,total));
-   size*=s;gap*=s;g.font=weight+' '+size+'px "'+f.name+'", serif';
+   size*=s;gap*=s;g.font=weight+' '+size+'px "'+family(f)+'", serif';
    const height=chars.length*size+(chars.length-1)*gap;
    chars.forEach((ch,i)=>g.fillText(ch,c.width/2,(c.height-height)/2+size/2+i*(size+gap)));
   }else{
@@ -134,7 +136,7 @@
    let width=g.measureText(text).width;
    if(!('letterSpacing' in g))width+=gap*Math.max(0,chars.length-1);
    const s=Math.min(1,(c.width-20)/Math.max(1,width));size*=s;gap*=s;
-   g.font=weight+' '+size+'px "'+f.name+'", serif';
+   g.font=weight+' '+size+'px "'+family(f)+'", serif';
    if('letterSpacing' in g){g.letterSpacing=gap+'px';g.fillText(text,c.width/2,c.height/2)}
    else{
     const widths=chars.map(ch=>g.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0)+gap*(chars.length-1);
@@ -159,13 +161,43 @@
    :latin?['Inter','Playfair Display','Bebas Neue','Cinzel','Oswald','Cormorant Garamond','Space Grotesk','Anton','Bodoni Moda','Cinzel Decorative','EB Garamond','Roboto Slab','Bangers','Dancing Script','Orbitron','Libre Baskerville']
    :[];
   const order=new Map(names.map((n,i)=>[n,i]));
-  return FontCatalog.fonts.filter(f=>{
-   if(names.length&&!order.has(f.name))return false;
+  const eligible=FontCatalog.fonts.filter(f=>{
+   if(han&&f.lang!=='中文'||!han&&latin&&f.lang!=='英文')return false;
    const c=FontCatalog.checkCoverage(f,text);return c.known&&!c.missing.length;
   }).sort((a,b)=>{
    const styleScore=f=>heavy?(f.style==='黑体'||f.style==='无衬线'||f.style==='艺术'?0:1):0;
-   return styleScore(a)-styleScore(b)||(order.get(a.name)??999)-(order.get(b.name)??999);
-  }).slice(0,14);
+   return styleScore(a)-styleScore(b)||(order.get(a.name)??999)-(order.get(b.name)??999)||a.name.localeCompare(b.name);
+  });
+  const limit=by('posterRange').value==='wide'?80:32;
+  return [...(localFont?[localFont]:[]),...eligible.slice(0,limit)];
+ }
+ by('posterLocalFile').onchange=async()=>{
+  const file=by('posterLocalFile').files[0];if(!file)return;
+  try{
+   const localFamily='GfiPosterLocal'+Date.now(),face=new FontFace(localFamily,await file.arrayBuffer());
+   await face.load();document.fonts.add(face);if(localFont)document.fonts.delete(localFont.face);
+   localFont={name:'本地字体 · '+file.name,localFamily,face,style:'本地字体'};
+   by('posterLocalClear').hidden=false;invalidate();by('posterStatus').textContent='本地字体已加入候选，请核对实际字形与授权。';
+  }catch{by('posterStatus').textContent='无法读取本地字体。'}
+  finally{by('posterLocalFile').value=''}
+ };
+ by('posterLocalClear').onclick=()=>{
+  if(localFont)document.fonts.delete(localFont.face);localFont=null;by('posterLocalClear').hidden=true;
+  invalidate();by('posterStatus').textContent='本地字体已移除。';
+ };
+ async function exportLocal(r,text,color,direction){
+  const c=document.createElement('canvas');c.width=1600;c.height=900;const g=c.getContext('2d'),chars=Array.from(text);
+  let size=140;g.font=size+'px "'+family(r.f)+'"';
+  const width=g.measureText(text).width+(chars.length-1)*r.tracking;
+  const scale=Math.min(1,1400/Math.max(1,direction==='vertical'?size:width),740/Math.max(1,direction==='vertical'?chars.length*(size+r.tracking):size));
+  size*=scale;const gap=r.tracking*scale;g.font=size+'px "'+family(r.f)+'"';g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+  if(direction==='vertical')chars.forEach((ch,i)=>g.fillText(ch,800,450+(i-(chars.length-1)/2)*(size+gap)));
+  else{
+   const widths=chars.map(ch=>g.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0)+gap*(chars.length-1);
+   let x=(1600-total)/2;g.textAlign='left';chars.forEach((ch,i)=>{g.fillText(ch,x,450);x+=widths[i]+gap});
+  }
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)return;
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='local-title.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  by('posterMatch').onclick=async()=>{
   const text=by('posterTitle').value.trim();if(!image||!text){by('posterStatus').textContent='请先选择海报并输入框内剧名。';return}
@@ -183,8 +215,8 @@
     if(version!==revision)return;
     const batch=await Promise.all(list.slice(i,i+3).map(async f=>{
      try{
-      const w=fontWeightFor(f,weight);await loadFont(f,w);
-      const faces=await document.fonts.load(w+' 80px "'+f.name+'"',text);if(!faces.length)return null;
+      const w=f.localFamily?400:fontWeightFor(f,weight);if(!f.localFamily)await loadFont(f,w);
+      const faces=await document.fonts.load(w+' 80px "'+family(f)+'"',text);if(!faces.length)return null;
       let best=null;
       for(const tracking of [-2,0,4,8,12]){
        const desc=renderGlyphs(f,w,text,direction,tracking),score=similarity(a.desc,desc);
@@ -198,19 +230,39 @@
    if(version!==revision)return;
    results.sort((a,b)=>b.score-a.score);
    if(!results.length)throw Error('候选字体加载失败，请检查网络。');
+   for(const r of results.slice(0,4)){
+    if(version!==revision)return;
+    const weights=r.f.localFamily?[400]:(window.GfiFontWeights?.[r.f.name]||[400]);
+    for(const w of weights.filter(w=>w!==r.weight).sort((a,b)=>Math.abs(a-r.weight)-Math.abs(b-r.weight)).slice(0,2)){
+     try{
+      if(!r.f.localFamily)await loadFont(r.f,w);
+      const faces=await document.fonts.load(w+' 80px "'+family(r.f)+'"',text);if(!faces.length)continue;
+      for(const tracking of [-2,0,4,8,12]){
+       const score=similarity(a.desc,renderGlyphs(r.f,w,text,direction,tracking));
+       if(score>r.score){r.weight=w;r.tracking=tracking;r.score=score}
+      }
+     }catch{}
+    }
+   }
+   results.sort((a,b)=>b.score-a.score);
    for(const r of results.slice(0,6)){
     const card=el('article',undefined,'card posterResult'),stage=el('div',text,'posterResultStage');
-    stage.style.fontFamily='"'+r.f.name+'",serif';stage.style.fontWeight=String(r.weight);stage.style.color=a.color;stage.style.backgroundColor=a.background;
+    stage.style.fontFamily='"'+family(r.f)+'",serif';stage.style.fontWeight=String(r.weight);stage.style.color=a.color;stage.style.backgroundColor=a.background;
     stage.style.letterSpacing=r.tracking+'px';if(direction==='vertical')stage.style.writingMode='vertical-rl';
     const body=el('div',undefined,'screenBody');
     body.append(el('strong',r.f.name),el('p','轮廓匹配参考 '+Math.round(r.score*100)+' / 100 · 字重 '+r.weight+' · 字距 '+r.tracking+' px','rightsAlt'));
-    const button=el('button','应用到编辑器');button.onclick=()=>openEditor(r.f,{
+    const button=el('button',r.f.localFamily?'导出本地字体 PNG':'应用到编辑器');button.onclick=()=>r.f.localFamily?exportLocal(r,by('posterOutput').value.trim()||text,a.color,direction):openEditor(r.f,{
      text:by('posterOutput').value.trim()||text,color:a.color,x:50,y:50,weight:r.weight,tracking:r.tracking,direction
     });
-    body.append(button);card.append(stage,body);by('posterResults').append(card);
+    body.append(button);
+    if(!r.f.localFamily&&ScreenPosterMatches.canSave(text)){
+     const save=el('button','保存到关联作品');save.onclick=()=>ScreenPosterMatches.save(r,text,a,direction);body.append(save);
+    }
+    card.append(stage,body);by('posterResults').append(card);
    }
-   by('posterStatus').textContent='匹配完成。分数为轮廓近似值，请结合画面挑选。';
+   by('posterStatus').textContent='匹配完成。分数仅表示框选区域的轮廓近似，请逐字比较。';
   }catch(e){if(version===revision)by('posterStatus').textContent=e.message||'分析失败，请调整框选范围。'}
   finally{if(version===revision)by('posterMatch').disabled=!image}
  };
 })();
+
