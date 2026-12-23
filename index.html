@@ -1,23 +1,25 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Global Font Index · 字体画廊</title>
-<link rel="stylesheet" href="style.css">
-</head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<header><div class="brand"><b>G<span>F</span></b><div>Global Font Index<small>全球字体索引</small></div></div><button id="favorites">♡ 收藏夹 <span id="count">0</span></button></header>
+<header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><button id="favorites">♡ 收藏夹 <span id="count">0</span></button></header>
 <main>
-<section class="intro"><div class="eyebrow">TYPE EXPLORER / 01</div><h1>找到属于画面的字体</h1><p>输入你的标题，探索不同文字与风格的真实预览。</p></section>
-<section class="controls">
-<label>标题预览文字<input id="sample" value="山河旧梦" maxlength="100"></label>
-<div class="row"><label>搜索字体<input id="search" placeholder="字体名称、风格或语言"></label><label>文字大小<input id="size" type="range" min="20" max="72" value="44"></label></div>
+<section class="intro"><div class="eyebrow">TYPE EXPLORER / 01</div><h1>找到属于画面的字体</h1><p>搜索、比较并编辑标题。当前收录 <strong id="catalogCount"></strong> 款字体。</p></section>
+<section class="controls" aria-label="预览设置">
+<label>标题文字<input id="sample" placeholder="留空使用各语言示例" maxlength="100"></label>
+<div class="row"><label>搜索字体<input id="search" placeholder="名称、语言、风格或题材"></label><label>字号 <output id="sizeValue">44 px</output><input id="size" type="range" min="20" max="72" value="44"></label></div>
 <div class="row"><label>背景图片<input id="upload" type="file" accept="image/*"></label><button id="clear">清除背景</button><label>文字颜色<input id="color" type="color" value="#eee7d6"></label></div>
+<div class="row"><label>风格排序<select id="mood"><option value="">默认顺序</option><option>历史</option><option>武侠</option><option>科幻</option><option>浪漫</option><option>动作</option><option>文艺</option></select></label><label>预览字距 <output id="spacingValue">0 px</output><input id="spacing" type="range" min="-2" max="12" value="0"></label></div>
 </section>
 <nav id="filters" aria-label="字体分类"></nav>
-<div class="results"><h2 id="heading">字体画廊</h2><span id="total"></span></div>
-<p class="notice">在线字体需联网加载。部分字体仅支持特定文字，缺字时浏览器会使用替代字体。</p>
+<div class="results"><h2 id="heading">字体画廊</h2><span id="total" aria-live="polite"></span></div>
+<p class="notice">字体在线加载，缺字时浏览器可能使用替代字体。点击「编辑标题」可导出 PNG。来源页面提供许可信息。</p>
 <div id="grid"></div>
 </main>
-<script src="app.js"></script>
-</body></html>
+<dialog id="editor"><div class="dialogHead"><h2>编辑标题</h2><button id="closeEditor" aria-label="关闭">×</button></div>
+<p id="selectedName"></p>
+<div class="editorStage"><canvas id="canvas" width="1280" height="720"></canvas></div>
+<div class="row"><label>标题文字<input id="editText" maxlength="100"></label><label>字号<input id="editSize" type="range" min="20" max="180" value="80"></label></div>
+<div class="row"><label>水平位置<input id="posX" type="range" min="5" max="95" value="50"></label><label>垂直位置<input id="posY" type="range" min="5" max="95" value="50"></label><label>文字颜色<input id="editColor" type="color" value="#eee7d6"></label></div>
+<div class="row"><label><input id="outline" type="checkbox"> 添加深色描边</label><label><input id="transparent" type="checkbox" checked> 导出透明背景</label></div>
+<p id="editStatus" role="status"></p><button id="export">导出 PNG</button></dialog>
+<script src="catalog.js"></script><script src="app.js"></script></body></html>
