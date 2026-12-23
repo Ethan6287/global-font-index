@@ -88,3 +88,14 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .posterResultStage{min-height:130px;max-height:220px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font-size:clamp(24px,3vw,40px);overflow:hidden;overflow-wrap:anywhere}
 .posterResult .screenBody{gap:8px;align-items:flex-start}
 @media(max-width:650px){.posterWorkspace{grid-template-columns:1fr}}
+
+.quickStart{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #49443b;border-radius:12px;background:#20242a;margin:16px 0}
+.quickStart strong{font-size:13px;color:#efc98f}.quickStart a{border:1px solid #514b40;border-radius:20px;padding:6px 10px;text-decoration:none}
+.suggestionFeedback{display:flex;gap:8px;padding:0 14px 14px;flex-wrap:wrap}.suggestionFeedback button{font-size:12px;padding:6px 9px}
+.suggestionFeedback button[aria-pressed=true]{border-color:#d8af70;color:#efc98f}
+.styleGrid,#researchList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:12px 0}
+.styleStage{min-height:110px;max-height:170px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;background:#30343a;font-size:26px;overflow-wrap:anywhere;overflow:hidden}
+.styleCard .screenBody{padding:12px}.researchForm,#styleSaveForm{display:grid;gap:12px}
+.researchForm textarea{font:inherit;color:#f3efe5;background:#171a1e;border:1px solid #40464e;border-radius:8px;padding:10px;min-height:100px}
+#researchStatus,#researchSaveStatus,#prefStatus,#stylesStatus{color:#bfc3ca;font-size:13px}
+#prefEnabled{width:auto;align-self:flex-start}

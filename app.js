@@ -1,7 +1,7 @@
 const {fonts,samples,matches,rank}=FontCatalog;
 const $=id=>document.getElementById(id);
 let saved=[];try{saved=JSON.parse(localStorage.getItem('font-favorites')||'[]');if(!Array.isArray(saved))saved=[]}catch{}
-let pageLimit=48,lastQuery='',fontReady=false;
+let pageLimit=48,lastQuery='',fontReady=false,recommendRound=0;
 let backgroundBlob=null,backgroundVersion=0,compareNames=[];
 let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
 const filters=['全部','中文','英文','日文','韩文','宋体','黑体','楷体','书法','手写','衬线','无衬线','艺术','历史风格'];
@@ -104,7 +104,9 @@ async function openEditor(f,suggestion=null){
  selected=f;fontReady=false;const version=++loadVersion;
  $('selectedName').textContent=f.name+' · 1280 × 720 预览';
  $('editText').value=suggestion?suggestion.text:($('sample').value||FontCatalog.sampleFor(f));$('editColor').value=suggestion?suggestion.color:$('color').value;
- $('editSize').value=80;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
+ $('editSize').value=suggestion?.size??80;$('posX').value=suggestion?.x??50;$('posY').value=suggestion?.y??50;
+ $('outline').checked=suggestion?.outline??false;$('transparent').checked=suggestion?.transparent??true;
+ if(suggestion?.resolution)$('exportResolution').value=suggestion.resolution;
  const weights=window.GfiFontWeights?.[f.name]||[400];$('editWeight').replaceChildren();
  for(const w of weights){const o=document.createElement('option');o.value=String(w);o.textContent=String(w);$('editWeight').append(o)}
  $('editWeight').value=String(fontWeightFor(f,suggestion?.weight||400));
@@ -153,6 +155,7 @@ $('editSpacing').oninput=()=>{$('spacing').value=$('editSpacing').value;$('spaci
 render();
 
 function resetSuggestions(){
+ recommendRound=0;$('recommendAgain').hidden=true;
  $('suggestions').replaceChildren();$('dismissRecommend').hidden=true;
  $('recommend').disabled=!image;$('matchStatus').textContent=image?'画面已就绪，可以生成方案。':'请先选择背景图片或截取视频画面。';
 }
@@ -161,8 +164,8 @@ $('recommend').onclick=()=>{
  const text=$('sample').value.trim();
  const lang=$('scriptFilter').value||(text&&Array.from(text).every(c=>c.codePointAt(0)<128)?'英文':'中文');
  try{
-  const match=ImageMatch.suggest(image,fonts,samples,lang,$('mood').value,text);
-  $('suggestions').replaceChildren();$('dismissRecommend').hidden=false;
+  const match=ImageMatch.suggest(image,fonts,samples,lang,$('mood').value,text,recommendRound);
+  $('suggestions').replaceChildren();$('dismissRecommend').hidden=false;$('recommendAgain').hidden=!match.results.length;
   const a=match.analysis;
   $('matchStatus').textContent='画面 '+(a.brightness<.34?'偏暗':a.brightness>.68?'明亮':'明暗适中')+' · '+(a.warmth>.12?'暖色':'中性色调')+' · '+(match.automatic?'建议风格 ':'所选风格 ')+match.mood+'。请根据画面内容挑选。';
   for(const s of match.results){
@@ -175,12 +178,25 @@ $('recommend').onclick=()=>{
    const meta=document.createElement('div');meta.className='meta';
    const name=document.createElement('strong');name.textContent=s.font.name+' · '+s.font.style;
    const edit=document.createElement('button');edit.textContent='编辑方案';edit.onclick=()=>openEditor(s.font,s);
-   meta.append(name,edit);card.append(stage,meta);$('suggestions').append(card);loadFont(s.font).catch(()=>{});
+   meta.append(name,edit);card.append(stage,meta);
+   const feedback=document.createElement('div');feedback.className='suggestionFeedback';
+   const buttons=[];
+   for(const [label,value] of [['喜欢',1],['少推荐',-1]]){
+    const b=document.createElement('button');b.type='button';b.textContent=label;buttons.push([b,value]);
+    b.onclick=()=>{
+     if(!CreatorPreferences.enabled()){$('matchStatus').textContent='本机偏好已关闭，可在「推荐偏好」中开启。';return}
+     const ok=CreatorPreferences.rate(s.font.name,s.mood,value);refresh();
+     $('matchStatus').textContent=ok?'已记录本机偏好，下次生成方案时生效。':'本机偏好无法持久保存。';
+    };feedback.append(b);
+   }
+   function refresh(){for(const [b,v] of buttons)b.setAttribute('aria-pressed',String(CreatorPreferences.rating(s.font.name,s.mood)===v))}
+   refresh();card.append(feedback);$('suggestions').append(card);loadFont(s.font).catch(()=>{});
   }
   if(!match.results.length)$('matchStatus').textContent='该文字类别暂无候选字体。';
  }catch{$('matchStatus').textContent='图片分析失败，请重新选择图片。'}
 };
 $('dismissRecommend').onclick=resetSuggestions;
+ $('recommendAgain').onclick=()=>{recommendRound++;$('recommend').click()};
 $('upload').addEventListener('change',()=>{$('recommend').disabled=true});
 $('clear').addEventListener('click',resetSuggestions);
 ['sample','scriptFilter','mood'].forEach(id=>$(id).addEventListener('input',resetSuggestions));

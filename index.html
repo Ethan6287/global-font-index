@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=poster1"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=workspace2"></head>
 <body>
-<header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button></div></header>
+<header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button><button id="stylesOpen">常用样式</button><button id="prefsOpen">推荐偏好</button><button id="researchOpen">研究资料</button></div></header>
 <main>
 <nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#posterPanel">海报参考</a><a href="#videoPanel">视频截帧</a><a href="#rightsCatalog">影视剧名库</a></nav>
 <section class="intro"><div class="eyebrow">TYPE EXPLORER / V0.3 STUDIO</div><h1>找到属于画面的字体</h1><p>搜索、比较并编辑标题。当前收录 <strong id="catalogCount"></strong> 款字体。</p></section>
+<div class="quickStart"><strong>快速开始</strong><a href="#posterPanel">从海报找字体</a><a href="#videoPanel">从视频截帧</a><a href="#rightsCatalog">查影视剧名</a></div>
 <section class="controls" aria-label="预览设置">
 <label>标题文字<input id="sample" placeholder="留空使用各语言示例" maxlength="100"></label>
 <div class="row"><label>搜索字体<input id="search" placeholder="名称、语言、风格或题材"></label><label>字号 <output id="sizeValue">44 px</output><input id="size" type="range" min="20" max="72" value="44"></label></div>
@@ -54,7 +55,7 @@
 <h2>图片辅助推荐</h2>
 <p>选择图片或截取视频画面后，根据画面色彩、亮度和留白推荐标题方案。</p>
 <button id="recommend" disabled>生成 6 个标题方案</button>
-<button id="dismissRecommend" hidden>收起方案</button>
+<button id="recommendAgain" hidden>换一组方案</button><button id="dismissRecommend" hidden>收起方案</button>
 <p id="matchStatus" role="status">请先选择背景图片或截取视频画面。</p>
 <div id="suggestions"></div>
 </section>
@@ -67,14 +68,16 @@
 <p id="compareHint" class="notice" role="status">尚未选择字体。</p>
 </section>
 <section id="rightsCatalog" class="rightsPanel" aria-label="中英文影视剧名灵感库">
-<div class="eyebrow">SCREEN TITLE LIBRARY / 2000</div>
+<div class="eyebrow">SCREEN TITLE LIBRARY / 4000</div>
 <h2>中英文影视剧名字体灵感库</h2>
-<p>收录 2,000 部电影与剧集资料，可按语言、类型和字体风格筛选，并查看字形、字重、字距、方向与配色建议。重点作品提供人工建议，其余采用题材规则。原作字标字体尚未核实。</p>
-<p class="notice">作品资料主要来自 Wikidata。目录顺序结合精选作品与资料链接数量，官方排名需另行核对或导入。查看 <a href="https://www.imdb.com/chart/top/" target="_blank" rel="noopener">IMDb 电影榜</a> · <a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener">IMDb 剧集榜</a> · <a href="https://movie.douban.com/top250" target="_blank" rel="noopener">豆瓣电影 Top 250</a>。</p>
+<p>收录 4,000 部电影与剧集资料，可按语言、类型和字体风格筛选，并查看字形、字重、字距、方向与配色建议。重点作品提供人工建议，其余采用题材规则。原作字标字体尚未核实。</p>
+<p class="notice">作品资料主要来自 Wikidata。部分中文地区剧集的原始语言待核实。目录顺序结合精选作品与资料链接数量，官方排名需另行核对或导入。查看 <a href="https://www.imdb.com/chart/top/" target="_blank" rel="noopener">IMDb 电影榜</a> · <a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener">IMDb 剧集榜</a> · <a href="https://movie.douban.com/top250" target="_blank" rel="noopener">豆瓣电影 Top 250</a>。</p>
 <div class="row rightsFilters">
 <label>搜索作品<input id="rightsSearch" placeholder="中文名、英文名、题材或编号"></label>
 <label>语言<select id="rightsLanguage"><option value="">全部语言</option><option>中文</option><option>英文</option></select></label>
 <label>类型<select id="rightsType"><option value="">全部类型</option><option>电影</option><option>电视剧</option></select></label>
+<label>语言资料<select id="rightsLanguageBasis"><option value="">全部状态</option><option value="inferred">语言待核实</option><option value="recorded">已标注语言</option></select></label>
+<label>目录范围<select id="rightsEdition"><option value="">全部作品</option><option value="2">本轮新增</option></select></label>
 <label>字体风格<select id="rightsMood"><option value="">全部风格</option><option>历史</option><option>书法</option><option>科幻</option><option>悬疑</option><option>动作</option><option>喜剧</option><option>浪漫</option><option>奇幻</option><option>文艺</option><option>经典</option></select></label>
 <label>排序<select id="rightsSort"><option value="featured">精选顺序</option><option value="links">资料链接数</option><option value="year">年份由新到旧</option><option value="imdb">IMDb 本地导入排名</option><option value="douban">豆瓣本地导入排名</option></select></label>
 </div>
@@ -99,7 +102,7 @@
 <p class="notice">竖排按字符居中排列，复杂标点与文字塑形需人工检查。</p>
 <div class="row"><label>编辑字距<input id="editSpacing" type="range" min="-2" max="12" value="0"></label><label>导出尺寸<select id="exportResolution"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option></select></label></div>
 <div class="row"><label><input id="outline" type="checkbox"> 添加深色描边</label><label><input id="transparent" type="checkbox" checked> 导出透明背景</label></div>
-<p id="editStatus" role="status"></p><div class="rightsActions"><button id="export">导出 PNG</button><button id="saveProject" type="button">保存项目草稿</button></div></dialog>
+<p id="editStatus" role="status"></p><div class="rightsActions"><button id="export">导出 PNG</button><button id="saveProject" type="button">保存项目草稿</button><button id="saveStyle" type="button">保存常用样式</button></div></dialog>
 <dialog id="rightsDialog" aria-labelledby="rightsDialogTitle">
 <div class="dialogHead"><h2 id="rightsDialogTitle"></h2><button id="rightsClose" type="button" aria-label="关闭">×</button></div>
 <p id="rightsContext"></p>
@@ -130,4 +133,41 @@
 <form id="saveProjectForm"><label>项目名称<input id="projectName" required maxlength="60"></label>
 <div class="rightsActions"><button id="saveProjectSubmit" type="submit">保存到当前浏览器</button><button id="saveProjectCancel" type="button">取消</button></div></form>
 </dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=03art1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=2"></script><script src="screen-art-direction.js?v=1"></script><script src="market.js?v=3"></script><script src="studio.js?v=2"></script><script src="poster-reference.js?v=1"></script></body></html>
+<dialog id="researchDialog" aria-labelledby="researchListTitle">
+<div class="dialogHead"><h2 id="researchListTitle">我的影视研究资料</h2><button id="researchClose" aria-label="关闭">×</button></div>
+<p class="notice">保存你核对的字体、设计者和授权线索。记录留在当前浏览器，可导出备份。</p>
+<div class="rightsActions"><button id="researchExport">导出研究笔记</button><label>导入研究笔记<input id="researchImport" type="file" accept=".json,application/json"></label></div>
+<p id="researchStatus" role="status"></p><div id="researchList"></div>
+</dialog>
+<dialog id="researchEditDialog" aria-labelledby="researchTitle">
+<div class="dialogHead"><h2 id="researchTitle">研究笔记</h2><button id="researchEditClose" aria-label="关闭">×</button></div>
+<form id="researchForm" class="researchForm">
+<label>原字标字体或定制字标名称<input id="research-font" maxlength="200" placeholder="未知可留空"></label>
+<label>设计者或工作室<input id="research-designer" maxlength="200"></label>
+<label>资料来源链接<input id="research-source" type="url" maxlength="500" placeholder="https://"></label>
+<label>记录状态<select id="research-status"><option>待核实</option><option>设计资料已记录</option><option>授权资料已记录</option></select></label>
+<label>授权范围与线索<input id="research-rights" maxlength="500"></label>
+<label>字形与排版观察<textarea id="research-notes" maxlength="4000"></textarea></label>
+<button type="submit">保存笔记</button>
+</form><p id="researchSaveStatus" role="status"></p>
+</dialog>
+<dialog id="stylesDialog" aria-labelledby="stylesTitle">
+<div class="dialogHead"><h2 id="stylesTitle">常用样式</h2><button id="stylesClose" aria-label="关闭">×</button></div>
+<p class="notice">复用字体、颜色、字距和布局。应用样式时保留当前背景。</p>
+<h3>我的样式</h3><div id="personalStyles" class="styleGrid"></div>
+<div class="rightsActions"><button id="stylesExport">导出个人样式</button><label>导入样式包<input id="stylesImport" type="file" accept=".json,application/json"></label></div>
+<p id="stylesStatus" role="status"></p><h3>起步样式</h3><div id="starterStyles" class="styleGrid"></div>
+</dialog>
+<dialog id="styleSaveDialog" aria-labelledby="styleSaveTitle">
+<h2 id="styleSaveTitle">保存常用样式</h2>
+<form id="styleSaveForm"><label>样式名称<input id="styleName" required maxlength="60"></label>
+<div class="rightsActions"><button type="submit">保存样式</button><button id="styleSaveCancel" type="button">取消</button></div></form>
+<p id="styleSaveStatus" role="status"></p>
+</dialog>
+<dialog id="prefsDialog" aria-labelledby="prefsTitle">
+<div class="dialogHead"><h2 id="prefsTitle">推荐偏好</h2><button id="prefsClose" aria-label="关闭">×</button></div>
+<p>在图片推荐中标记「喜欢」或「少推荐」，可调整之后的候选顺序。记录仅保存在当前浏览器。</p>
+<label><input id="prefEnabled" type="checkbox"> 使用本机偏好调整推荐</label>
+<p id="prefStatus" role="status"></p><button id="prefReset">清除偏好记录</button>
+</dialog>
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=2"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=studio2"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=2"></script><script src="market.js?v=5"></script><script src="studio.js?v=2"></script><script src="poster-reference.js?v=1"></script></body></html>

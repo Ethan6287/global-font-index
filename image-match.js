@@ -27,7 +27,7 @@ function analyze(image){
  regions.sort((a,b)=>b.score-a.score);
  return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
 }
-function suggest(image,fonts,samples,language,requestedMood,title){
+function suggest(image,fonts,samples,language,requestedMood,title,round=0){
  const a=analyze(image);
  const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
  const mood=requestedMood||auto;
@@ -37,9 +37,18 @@ function suggest(image,fonts,samples,language,requestedMood,title){
   '武侠':['书法','手写','宋体'],'动作':['黑体','无衬线','艺术']
  };
  const weights=styleWeights[mood]||[];
- const candidates=fonts.filter(f=>f.lang===language).map(f=>{
+ function variation(name){
+  if(!round)return 0;let hash=2166136261;
+  for(const ch of name+'|'+round)hash=Math.imul(hash^ch.codePointAt(0),16777619)>>>0;
+  return (hash%1000)/650;
+ }
+ const candidates=fonts.filter(f=>{
+  if(f.lang!==language)return false;
+  const check=root.FontCatalog.checkCoverage(f,title||samples[language]||root.FontCatalog.sampleFor(f));
+  return check.known&&!check.missing.length;
+ }).map(f=>{
   const tags=f.tags+' '+f.aliases;
-  return {font:f,score:(tags.includes(mood)?5:0)+Math.max(0,3-weights.indexOf(f.style))*(weights.includes(f.style)?1:0)};
+  return {font:f,score:(tags.includes(mood)?5:0)+Math.max(0,3-weights.indexOf(f.style))*(weights.includes(f.style)?1:0)+(root.CreatorPreferences?.score(f,mood)||0)+variation(f.name)};
  });
  const result=[],used=new Map();
  while(candidates.length&&result.length<6){
