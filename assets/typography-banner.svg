@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-labelledby="title desc">
+<title id="title">Global Font Index</title><desc id="desc">Dark gold typography gallery banner with Latin, Chinese and Arabic letterforms.</desc>
+<defs>
+ <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#42444a" stroke-width=".7"/></pattern>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#22252b"/><stop offset="1" stop-color="#111419"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#f4d69d"/><stop offset="1" stop-color="#b48145"/></linearGradient>
+</defs>
+<rect width="1200" height="390" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="390" rx="18" fill="url(#grid)" opacity=".48"/>
+<rect x="25" y="25" width="1150" height="340" rx="10" fill="none" stroke="#55504a"/>
+<g font-family="Arial, sans-serif" fill="#d8af70" font-size="13" letter-spacing="3"><text x="55" y="73">TYPE EXPLORER / 01</text></g>
+<g font-family="Georgia, 'Times New Roman', serif" fill="#f3efe5"><text x="52" y="161" font-size="68" letter-spacing="-2">Global Font</text><text x="52" y="230" font-size="68" letter-spacing="-2">Index</text></g>
+<path d="M56 253H440" stroke="#d8af70" stroke-width="2"/>
+<text x="56" y="293" font-family="Arial, sans-serif" font-size="18" fill="#b9bbc1" letter-spacing="1">MULTISCRIPT TYPOGRAPHY GALLERY</text>
+<g transform="translate(632 64)">
+ <rect x="0" y="0" width="174" height="252" rx="12" fill="#292d34" stroke="#5b5348"/>
+ <text x="87" y="150" text-anchor="middle" font-family="Georgia, serif" font-size="108" fill="url(#gold)">Aa</text>
+ <path d="M18 196H156" stroke="#55504a"/><text x="87" y="224" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" letter-spacing="2" fill="#c6bba6">LATIN</text>
+</g>
+<g transform="translate(820 64)">
+ <rect width="174" height="252" rx="12" fill="#292d34" stroke="#5b5348"/>
+ <text x="87" y="146" text-anchor="middle" font-family="'Noto Serif CJK SC','Songti SC',serif" font-size="83" fill="url(#gold)">山河</text>
+ <path d="M18 196H156" stroke="#55504a"/><text x="87" y="224" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" letter-spacing="2" fill="#c6bba6">HAN</text>
+</g>
+<g transform="translate(1008 64)">
+ <rect width="142" height="252" rx="12" fill="#292d34" stroke="#5b5348"/>
+ <text x="71" y="148" text-anchor="middle" font-family="'Noto Naskh Arabic',serif" font-size="70" fill="url(#gold)">نور</text>
+ <path d="M14 196H128" stroke="#55504a"/><text x="71" y="224" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" letter-spacing="1.5" fill="#c6bba6">ARABIC</text>
+</g>
+</svg>
