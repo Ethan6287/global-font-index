@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Font Index · 字体画廊</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><b>G<span>F</span></b><div>Global Font Index<small>全球字体索引</small></div></div><button id="favorites">♡ 收藏夹 <span id="count">0</span></button></header>
+<main>
+<section class="intro"><div class="eyebrow">TYPE EXPLORER / 01</div><h1>找到属于画面的字体</h1><p>输入你的标题，探索不同文字与风格的真实预览。</p></section>
+<section class="controls">
+<label>标题预览文字<input id="sample" value="山河旧梦" maxlength="100"></label>
+<div class="row"><label>搜索字体<input id="search" placeholder="字体名称、风格或语言"></label><label>文字大小<input id="size" type="range" min="20" max="72" value="44"></label></div>
+<div class="row"><label>背景图片<input id="upload" type="file" accept="image/*"></label><button id="clear">清除背景</button><label>文字颜色<input id="color" type="color" value="#eee7d6"></label></div>
+</section>
+<nav id="filters" aria-label="字体分类"></nav>
+<div class="results"><h2 id="heading">字体画廊</h2><span id="total"></span></div>
+<p class="notice">在线字体需联网加载。部分字体仅支持特定文字，缺字时浏览器会使用替代字体。</p>
+<div id="grid"></div>
+</main>
+<script src="app.js"></script>
+</body></html>

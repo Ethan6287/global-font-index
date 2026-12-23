@@ -1,2 +1,13 @@
-# global-font-index
-A structured index of open-source fonts across all world writing systems.
+# Global Font Index
+全球字体搜索与预览的第一版静态原型。
+
+## 本地使用
+直接用浏览器打开 index.html，或运行 `python3 -m http.server 8000` 后访问 http://localhost:8000 。
+
+## 功能
+- 中英文字体及少量日韩字体的名称、风格搜索和分类
+- 自定义标题、字号、颜色及本地背景图片预览
+- 浏览器本地收藏
+- Google Fonts 来源页面链接
+
+字体通过 Google Fonts 在线加载，需要网络。字体覆盖范围因字体而异，缺字时浏览器可能回退。上传图片仅在当前页面的浏览器内使用。字体授权请以各来源的许可证为准。此版本尚未实现自动画面推荐、视频处理或导出。
