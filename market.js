@@ -7,47 +7,57 @@
  let ranks={},limit=24,mode="",work=null,current={};
  try{const x=JSON.parse(localStorage.getItem(storageKey)||"{}");for(const [id,v] of Object.entries(x))if(ids.has(id)&&v&&typeof v==="object")ranks[id]=v}catch{}
  const observer=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
-  for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);loadFont(e.target.fontRecord).catch(()=>{})}
+  for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);loadFont(e.target.fontRecord,e.target.artWeight).catch(()=>{})}
  },{rootMargin:"150px"}):null;
  function render(){
-  const q=by("rightsSearch").value.trim().toLowerCase(),lang=by("rightsLanguage").value,type=by("rightsType").value,
-   mood=by("rightsMood").value,sort=by("rightsSort").value;
-  const list=RightsCatalog.filter(r=>(!lang||r.language===lang)&&(!type||r.type===type)&&(!mood||r.mood===mood)&&
-   [r.title,r.alternate,r.genre,r.mood,r.id].join(" ").toLowerCase().includes(q));
-  if(sort==="links")list.sort((a,b)=>(b.links||0)-(a.links||0));
-  else if(sort==="year")list.sort((a,b)=>(b.year||0)-(a.year||0));
-  else if(sort==="imdb"||sort==="douban")list.sort((a,b)=>(ranks[a.id]?.[sort]??Infinity)-(ranks[b.id]?.[sort]??Infinity));
-  if(observer)observer.disconnect();
-  root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 部作品";
-  if(!list.length)root.append(el("p","没有匹配的作品，请调整筛选。"));
-  for(const r of list.slice(0,limit)){
-   const card=el("article",undefined,"card screenCard"),stage=el("div",undefined,"screenStage"),font=FontCatalog.fonts.find(f=>f.name===r.substitute);
-   const title=el("span",r.title);title.dir="auto";title.style.color=r.color||"#eee7d6";
-   if(font){title.style.fontFamily='"'+font.name+'",serif';title.fontRecord=font}
-   stage.append(title);card.append(stage);
-   if(font){if(observer)observer.observe(title);else loadFont(font).catch(()=>{})}
-   const body=el("div",undefined,"screenBody"),top=el("div",undefined,"rightsCardTop");
-   top.append(el("span",[r.language,r.type,r.year||"年份待补充"].join(" · ")),el("span","原字标待核实","rightsBadge"));
-   body.append(top,el("h3",r.title));
-   if(r.alternate&&r.alternate!==r.title)body.append(el("p",r.alternate,"rightsAlt"));
-   body.append(el("p",r.genre+" · 风格建议 "+r.mood,"rightsAlt"));
-   const rankText=[ranks[r.id]?.imdb?"IMDb 本地排名 "+ranks[r.id].imdb:"",ranks[r.id]?.douban?"豆瓣本地排名 "+ranks[r.id].douban:""].filter(Boolean).join(" · ");
-   if(rankText)body.append(el("p",rankText,"rightsAlt"));
-   body.append(el("p",r.note,"screenNote"));
-   if(font)body.append(el("p","替代字体 · "+font.name,"rightsAlt"));
-   const actions=el("div",undefined,"rightsActions");
-   if(font)actions.append(action("编辑此风格",()=>openEditor(font,{text:$("sample").value.trim()||r.title,color:r.color,x:50,y:50})));
-   const alt=FontCatalog.fonts.find(f=>f.name===r.alternatives?.[0]);
-   if(alt)actions.append(action("备选字体",()=>openEditor(alt,{text:$("sample").value.trim()||r.title,color:r.color,x:50,y:50})));
-   actions.append(action("授权申请草稿",()=>open("request",r)));
-   const sources=el("div",undefined,"rightsActions screenSources");
-   sources.append(link("作品资料",r.source),link("IMDb 查询","https://www.imdb.com/find/?q="+encodeURIComponent(r.alternate||r.title)),
-    link("豆瓣查询","https://search.douban.com/movie/subject_search?search_text="+encodeURIComponent(r.title)));
-   if(r.wikidata&&r.wikidata!==r.source)sources.append(link("Wikidata",r.wikidata));
-   body.append(actions,sources,el("small","目录编号 "+r.id,"rightsAlt"));card.append(body);root.append(card);
-  }
-  by("rightsMore").hidden=list.length<=limit;by("rightsMore").textContent="显示更多 · "+Math.min(24,Math.max(0,list.length-limit))+" 部";
+ const q=by("rightsSearch").value.trim().toLowerCase(),lang=by("rightsLanguage").value,type=by("rightsType").value,
+  mood=by("rightsMood").value,sort=by("rightsSort").value;
+ const list=RightsCatalog.filter(r=>(!lang||r.language===lang)&&(!type||r.type===type)&&(!mood||r.mood===mood)&&
+  [r.title,r.alternate,ScreenArt.genreFor(r),r.mood,r.id].join(" ").toLowerCase().includes(q));
+ if(sort==="links")list.sort((a,b)=>(b.links||0)-(a.links||0));
+ else if(sort==="year")list.sort((a,b)=>(b.year||0)-(a.year||0));
+ else if(sort==="imdb"||sort==="douban")list.sort((a,b)=>(ranks[a.id]?.[sort]??Infinity)-(ranks[b.id]?.[sort]??Infinity));
+ if(observer)observer.disconnect();
+ root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 部作品";
+ if(!list.length)root.append(el("p","没有匹配的作品，请调整筛选。"));
+ for(const r of list.slice(0,limit)){
+  const art=ScreenArt.detail(r),font=FontCatalog.fonts.find(f=>f.name===art.font);
+  const card=el("article",undefined,"card screenCard"),stage=el("div",undefined,"screenStage");
+  const title=el("span",r.title);title.dir="auto";title.style.color=art.colors[0];stage.style.backgroundColor=art.colors[2];stage.style.backgroundImage="none";
+  if(font){title.style.fontFamily='"'+font.name+'",serif';title.style.fontWeight=String(art.weight);title.style.letterSpacing=art.tracking+"px";title.fontRecord=font;title.artWeight=art.weight}
+  if(art.direction==="vertical")title.style.writingMode="vertical-rl";
+  stage.append(title);card.append(stage);
+  if(font){if(observer)observer.observe(title);else loadFont(font,art.weight).catch(()=>{})}
+  const body=el("div",undefined,"screenBody"),top=el("div",undefined,"rightsCardTop");
+  top.append(el("span",[r.language,r.type,r.year||"年份待补充"].join(" · ")),el("span",art.basis,"rightsBadge"));
+  body.append(top,el("h3",r.title));
+  if(r.alternate&&r.alternate!==r.title)body.append(el("p",r.alternate,"rightsAlt"));
+  body.append(el("p",art.genre+" · "+art.genreBasis+" · 原字标字体待核实","rightsAlt"),el("p",art.reason,"screenNote"));
+  const rankText=[ranks[r.id]?.imdb?"IMDb 本地排名 "+ranks[r.id].imdb:"",ranks[r.id]?.douban?"豆瓣本地排名 "+ranks[r.id].douban:""].filter(Boolean).join(" · ");
+  if(rankText)body.append(el("p",rankText,"rightsAlt"));
+  const details=el("details",undefined,"artDetails"),summary=el("summary","查看排版参数");
+  const dl=el("dl");
+  const fields=[["字形",art.shape],["笔画",art.stroke],["字重",String(art.weight)],["字距",art.tracking+" px（80 px 字号参考）"],
+   ["方向",art.direction==="vertical"?"竖排":"横排"],["布局",art.layout],["原作字体",art.originalFontStatus]];
+  for(const [label,value] of fields)dl.append(el("dt",label),el("dd",value));
+  const palette=el("div",undefined,"artPalette");
+  for(const [i,c] of art.colors.entries()){const sw=el("span",["文字 ","点缀 ","背景 "][i]+c);sw.style.borderColor=c;palette.append(sw)}
+  details.append(summary,dl,palette);body.append(details);
+  if(font)body.append(el("p","替代字体 · "+font.name,"rightsAlt"));
+  const actions=el("div",undefined,"rightsActions");
+  const proposal={text:$("sample").value.trim()||r.title,color:art.colors[0],x:50,y:50,weight:art.weight,tracking:art.tracking,direction:art.direction};
+  if(font)actions.append(action("应用排版编辑",()=>openEditor(font,proposal)));
+  const alt=FontCatalog.fonts.find(f=>f.name===art.alternative);
+  if(alt)actions.append(action("备选字体",()=>openEditor(alt,{...proposal,weight:fontWeightFor(alt,art.weight)})));
+  actions.append(action("授权申请草稿",()=>open("request",r)));
+  const sources=el("div",undefined,"rightsActions screenSources");
+  sources.append(link("作品资料",r.source),link("IMDb 查询","https://www.imdb.com/find/?q="+encodeURIComponent(r.alternate||r.title)),
+   link("豆瓣查询","https://search.douban.com/movie/subject_search?search_text="+encodeURIComponent(r.title)));
+  if(r.wikidata&&r.wikidata!==r.source)sources.append(link("Wikidata",r.wikidata));
+  body.append(actions,sources,el("small","目录编号 "+r.id,"rightsAlt"));card.append(body);root.append(card);
  }
+ by("rightsMore").hidden=list.length<=limit;by("rightsMore").textContent="显示更多 · "+Math.min(24,Math.max(0,list.length-limit))+" 部";
+}
  const fields={
   request:[["name","申请人或机构","text"],["email","联系邮箱","email"],["use","使用场景及商业用途","text"],["territory","使用地区与期限","text"],["notes","补充说明","textarea",false]],
   partner:[["name","权利方或代理机构","text"],["email","联系邮箱","email"],["title","作品或字标名称","text"],["scope","可授权范围及地区","text"],["evidence","权属或授权证明链接","url"],["share","建议平台分成比例（%）","number",false],["notes","合作条款说明","textarea",false]]

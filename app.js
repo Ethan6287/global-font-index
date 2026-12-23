@@ -9,14 +9,19 @@ const loading=new Map();
 for(const lang of [...new Set(fonts.map(f=>f.lang))].sort((a,b)=>a.localeCompare(b,'zh-CN')){
  const option=document.createElement('option');option.value=lang;option.textContent=lang;$('scriptFilter').append(option);
 }
-function loadFont(f){
- if(loading.has(f.name))return loading.get(f.name);
+function fontWeightFor(f,desired=400){
+ const weights=window.GfiFontWeights?.[f.name]||[400];
+ return weights.reduce((a,b)=>Math.abs(b-desired)<Math.abs(a-desired)?b:a,weights[0]);
+}
+function loadFont(f,desired=400){
+ const weight=fontWeightFor(f,desired),key=f.name+':'+weight;
+ if(loading.has(key))return loading.get(key);
  const promise=new Promise((resolve,reject)=>{
   const link=document.createElement('link');link.rel='stylesheet';
-  link.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.google).replace(/%20/g,'+')+'&display=swap';
+  link.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.google).replace(/%20/g,'+')+':wght@'+weight+'&display=swap';
   link.onload=()=>resolve();link.onerror=()=>reject(new Error('字体加载失败'));document.head.append(link);
  });
- loading.set(f.name,promise);promise.catch(()=>loading.delete(f.name));return promise;
+ loading.set(key,promise);promise.catch(()=>loading.delete(key));return promise;
 }
 const observer=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{
  for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);loadFont(e.target.fontRecord).catch(()=>{e.target.title='在线字体加载失败，请检查网络'});}
@@ -57,33 +62,61 @@ function render(){
 function paintTitle(ctx,w,h,withBackground){
  const scale=w/1280;ctx.clearRect(0,0,w,h);
  if(withBackground&&image){const s=Math.max(w/image.width,h/image.height);ctx.drawImage(image,(w-image.width*s)/2,(h-image.height*s)/2,image.width*s,image.height*s)}
- const size=Number($('editSize').value)*scale;
+ let size=Number($('editSize').value)*scale;
+ const weight=Number($('editWeight').value),tracking=Number($('spacing').value)*scale;
  ctx.direction=['阿拉伯文','希伯来文','塔纳文','叙利亚文','腓尼基文'].includes(selected.lang)?'rtl':'ltr';
- ctx.font=size+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const setFont=()=>{ctx.font=weight+' '+size+'px "'+selected.name+'", serif'};
+ setFont();ctx.textAlign='center';ctx.textBaseline='middle';
  const x=w*Number($('posX').value)/100,y=h*Number($('posY').value)/100,text=$('editText').value;
- if('letterSpacing' in ctx)ctx.letterSpacing=Number($('spacing').value)*scale+'px';
- if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3*scale,size/12);ctx.lineJoin='round';ctx.strokeText(text,x,y,w*.9)}
- ctx.fillStyle=$('editColor').value;ctx.fillText(text,x,y,w*.9);
+ ctx.fillStyle=$('editColor').value;ctx.strokeStyle='#17191d';ctx.lineJoin='round';
+ const drawAt=(t,px,py,max)=>{ctx.lineWidth=Math.max(3*scale,size/12);if($('outline').checked){if(max)ctx.strokeText(t,px,py,max);else ctx.strokeText(t,px,py)}
+  if(max)ctx.fillText(t,px,py,max);else ctx.fillText(t,px,py)};
+ if($('editDirection').value==='vertical'){
+  const chars=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(v=>v.segment):Array.from(text);
+  if(!chars.length)return;
+  let gap=tracking,total=chars.length*size+(chars.length-1)*gap;
+  if(total>h*.9){const ratio=h*.9/total;size*=ratio;gap*=ratio;total*=ratio;setFont()}
+  if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+  chars.forEach((ch,i)=>drawAt(ch,x,y-total/2+size/2+i*(size+gap)));
+ }else{
+  if('letterSpacing' in ctx)ctx.letterSpacing=tracking+'px';
+  drawAt(text,x,y,w*.9);
+ }
 }
 function draw(){
  if(!selected)return;
  const canvas=$('canvas');paintTitle(canvas.getContext('2d'),canvas.width,canvas.height,true);
 }
+async function prepareEditorFont(f,version){
+ fontReady=false;$('export').disabled=true;$('editStatus').textContent='正在加载字体…';
+ const weight=Number($('editWeight').value);
+ try{
+  await loadFont(f,weight);
+  const text=$('editText').value,valid=Array.from(text).filter(ch=>!FontCatalog.checkCoverage(f,ch).missing.length).join('');
+  const probe=valid||FontCatalog.sampleFor(f);
+  const faces=await document.fonts.load(weight+' 80px "'+f.name+'"',probe);
+  if(!faces.length)throw new Error('字体不可用');
+  if(version!==loadVersion||selected!==f)return;
+  fontReady=true;refreshEditorCoverage();draw();
+ }catch{if(version===loadVersion&&selected===f)$('editStatus').textContent='字体加载失败，请检查网络后重新打开编辑器。'}
+}
 async function openEditor(f,suggestion=null){
  selected=f;fontReady=false;const version=++loadVersion;
- $('selectedName').textContent=f.name+' · 1280 × 720';
+ $('selectedName').textContent=f.name+' · 1280 × 720 预览';
  $('editText').value=suggestion?suggestion.text:($('sample').value||FontCatalog.sampleFor(f));$('editColor').value=suggestion?suggestion.color:$('color').value;
- $('editSize').value=80;$('editSpacing').value=$('spacing').value;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
+ $('editSize').value=80;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
+ const weights=window.GfiFontWeights?.[f.name]||[400];$('editWeight').replaceChildren();
+ for(const w of weights){const o=document.createElement('option');o.value=String(w);o.textContent=String(w);$('editWeight').append(o)}
+ $('editWeight').value=String(fontWeightFor(f,suggestion?.weight||400));
+ $('editDirection').value=suggestion?.direction||'horizontal';
+ if(suggestion?.tracking!==undefined){$('spacing').value=suggestion.tracking;$('spacingValue').textContent=$('spacing').value+' px'}
+ $('editSpacing').value=$('spacing').value;
  $('editStatus').textContent='正在加载字体…';$('export').disabled=true;
- $('editor').showModal();draw();
- try{
- await loadFont(f);
- const faces=await document.fonts.load('80px "'+f.name+'"',$('editText').value||FontCatalog.sampleFor(f));
- if(!faces.length)throw new Error('字体不可用');
- if(version!==loadVersion)return;
- fontReady=true;$('editStatus').textContent='字体已加载。';refreshEditorCoverage();draw();
- }catch{if(version===loadVersion)$('editStatus').textContent='字体加载失败，请检查网络后重新打开编辑器。';}
+ $('editor').showModal();draw();await prepareEditorFont(f,version);
 }
+$('editWeight').onchange=()=>{if(selected){draw();prepareEditorFont(selected,++loadVersion)}};
+$('editDirection').onchange=draw;
+let textLoadTimer;
 ['sample','search','size','color','spacing','mood','scriptFilter'].forEach(id=>$(id).addEventListener('input',render));
 $('favorites').onclick=()=>{only=!only;filter='全部';$('scriptFilter').value='';render()};
 function setBackgroundBlob(file){
@@ -160,7 +193,11 @@ function refreshEditorCoverage(){
  $('export').disabled=!ok;
  $('editStatus').textContent=!result.known?'此字体的字符映射未知。':result.missing.length?'常规字符映射缺少 '+result.missing.join(' ' )+'，请换字体或修改文字后导出。':'字体已加载，输入字符均有常规映射。';
 }
-$('editText').addEventListener('input',refreshEditorCoverage);
+$('editText').addEventListener('input',()=>{
+ if(!selected)return;
+ clearTimeout(textLoadTimer);fontReady=false;$('export').disabled=true;$('editStatus').textContent='正在更新文字…';
+ const version=++loadVersion,f=selected;textLoadTimer=setTimeout(()=>{if(selected===f&&version===loadVersion)prepareEditorFont(f,version)},180);
+});
 let coverageFont=null;
 function openCoverage(f){
  coverageFont=f;

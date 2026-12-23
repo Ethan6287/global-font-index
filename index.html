@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=screen2"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=art1"></head>
 <body>
 <header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button></div></header>
 <main>
@@ -40,7 +40,7 @@
 <section id="rightsCatalog" class="rightsPanel" aria-label="中英文影视剧名灵感库">
 <div class="eyebrow">SCREEN TITLE LIBRARY / 2000</div>
 <h2>中英文影视剧名字体灵感库</h2>
-<p>收录 2,000 部电影与剧集资料，可按语言、类型和字体风格筛选，并编辑开源替代字体与配色方案。原作字标字体尚未核实。</p>
+<p>收录 2,000 部电影与剧集资料，可按语言、类型和字体风格筛选，并查看字形、字重、字距、方向与配色建议。原作字标字体尚未核实。</p>
 <p class="notice">作品资料主要来自 Wikidata。目录顺序结合精选作品与资料链接数量，官方排名需另行核对或导入。查看 <a href="https://www.imdb.com/chart/top/" target="_blank" rel="noopener">IMDb 电影榜</a> · <a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener">IMDb 剧集榜</a> · <a href="https://movie.douban.com/top250" target="_blank" rel="noopener">豆瓣电影 Top 250</a>。</p>
 <div class="row rightsFilters">
 <label>搜索作品<input id="rightsSearch" placeholder="中文名、英文名、题材或编号"></label>
@@ -66,6 +66,8 @@
 <div class="editorStage"><canvas id="canvas" width="1280" height="720"></canvas></div>
 <div class="row"><label>标题文字<input id="editText" maxlength="100"></label><label>字号<input id="editSize" type="range" min="20" max="180" value="80"></label></div>
 <div class="row"><label>水平位置<input id="posX" type="range" min="5" max="95" value="50"></label><label>垂直位置<input id="posY" type="range" min="5" max="95" value="50"></label><label>文字颜色<input id="editColor" type="color" value="#eee7d6"></label></div>
+<div class="row"><label>字重<select id="editWeight"></select></label><label>排版方向<select id="editDirection"><option value="horizontal">横排</option><option value="vertical">竖排</option></select></label></div>
+<p class="notice">竖排按字符居中排列，复杂标点与文字塑形需人工检查。</p>
 <div class="row"><label>编辑字距<input id="editSpacing" type="range" min="-2" max="12" value="0"></label><label>导出尺寸<select id="exportResolution"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option></select></label></div>
 <div class="row"><label><input id="outline" type="checkbox"> 添加深色描边</label><label><input id="transparent" type="checkbox" checked> 导出透明背景</label></div>
 <p id="editStatus" role="status"></p><div class="rightsActions"><button id="export">导出 PNG</button><button id="saveProject" type="button">保存项目草稿</button></div></dialog>
@@ -99,4 +101,4 @@
 <form id="saveProjectForm"><label>项目名称<input id="projectName" required maxlength="60"></label>
 <div class="rightsActions"><button id="saveProjectSubmit" type="submit">保存到当前浏览器</button><button id="saveProjectCancel" type="button">取消</button></div></form>
 </dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="app.js?v=03studio1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=2"></script><script src="market.js?v=2"></script><script src="studio.js?v=1"></script></body></html>
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=03art1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=2"></script><script src="screen-art-direction.js?v=1"></script><script src="market.js?v=3"></script><script src="studio.js?v=2"></script></body></html>

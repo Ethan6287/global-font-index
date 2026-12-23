@@ -119,7 +119,7 @@
  }
  function projectSettings(){
   return {fontName:selected.name,text:$('editText').value,size:$('editSize').value,x:$('posX').value,y:$('posY').value,
-   color:$('editColor').value,spacing:$('spacing').value,outline:$('outline').checked,transparent:$('transparent').checked,resolution:$('exportResolution').value};
+   color:$('editColor').value,spacing:$('spacing').value,outline:$('outline').checked,transparent:$('transparent').checked,resolution:$('exportResolution').value,weight:$('editWeight').value,direction:$('editDirection').value};
  }
  by('saveProject').onclick=()=>{
   if(!selected)return;
@@ -166,7 +166,7 @@
    clearVideo();if(p.background)await setBackgroundBlob(p.background);else clearBackground();
    $('sample').value=s.text; $('spacing').value=s.spacing;render();
    by('projectsDialog').close();
-   const pending=openEditor(f,{text:s.text,color:s.color,x:s.x,y:s.y});
+   const pending=openEditor(f,{text:s.text,color:s.color,x:s.x,y:s.y,weight:s.weight?Number(s.weight):400,direction:s.direction||'horizontal'});
    $('editSize').value=s.size;$('editSpacing').value=s.spacing;$('outline').checked=s.outline;$('transparent').checked=s.transparent;
    if(s.resolution)$('exportResolution').value=s.resolution;
    draw();refreshEditorCoverage();await pending;
