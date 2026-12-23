@@ -27,10 +27,10 @@ function analyze(image){
  regions.sort((a,b)=>b.score-a.score);
  return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
 }
-function suggest(image,fonts,samples,language,requestedMood,title,round=0){
+function suggest(image,fonts,samples,language,requestedMood,title,round=0,semantic=null){
  const a=analyze(image);
  const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
- const mood=requestedMood||auto;
+ const mood=requestedMood||semantic?.[0]?.mood||auto;
  const styleWeights={
   '悬疑':['艺术','衬线','黑体'],'浪漫':['手写','书法','衬线'],'文艺':['衬线','宋体','手写'],
   '现代':['无衬线','黑体','艺术'],'科幻':['无衬线','黑体','艺术'],'历史':['宋体','衬线','书法'],
@@ -48,7 +48,7 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0){
   return check.known&&!check.missing.length;
  }).map(f=>{
   const tags=f.tags+' '+f.aliases;
-  return {font:f,score:(tags.includes(mood)?5:0)+Math.max(0,3-weights.indexOf(f.style))*(weights.includes(f.style)?1:0)+(root.CreatorPreferences?.score(f,mood)||0)+variation(f.name)};
+  return {font:f,score:(tags.includes(mood)?5:0)+Math.max(0,3-weights.indexOf(f.style))*(weights.includes(f.style)?1:0)+(root.CreatorPreferences?.score(f,mood)||0)+(!requestedMood&&semantic?semantic.slice(0,3).reduce((n,s,i)=>n+(s.mood!==mood&&tags.includes(s.mood)?2/(i+1):0),0):0)+variation(f.name)};
  });
  const result=[],used=new Map();
  while(candidates.length&&result.length<6){
@@ -57,7 +57,7 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0){
   const region=a.regions[Math.min(Math.floor(result.length/2),a.regions.length-1)];
   result.push({font:f,text:title||samples[language]||'山河旧梦',x:region.x,y:region.y,color:region.color,mood});
  }
- return {analysis:a,mood,automatic:!requestedMood,results:result};
+ return {analysis:a,mood,automatic:!requestedMood,ai:!!semantic&&!requestedMood,results:result};
 }
 root.ImageMatch={analyze,suggest};
 })(globalThis);

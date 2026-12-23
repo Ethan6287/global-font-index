@@ -6,7 +6,7 @@ let backgroundBlob=null,backgroundVersion=0,compareNames=[];
 let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
 const filters=['全部','中文','英文','日文','韩文','宋体','黑体','楷体','书法','手写','衬线','无衬线','艺术','历史风格'];
 const loading=new Map();
-for(const lang of [...new Set(fonts.map(f=>f.lang))].sort((a,b)=>a.localeCompare(b,'zh-CN')){
+for(const lang of [...new Set(fonts.map(f=>f.lang))].sort((a,b)=>a.localeCompare(b,'zh-CN'))){
  const option=document.createElement('option');option.value=lang;option.textContent=lang;$('scriptFilter').append(option);
 }
 function fontWeightFor(f,desired=400){
@@ -155,6 +155,7 @@ $('editSpacing').oninput=()=>{$('spacing').value=$('editSpacing').value;$('spaci
 render();
 
 function resetSuggestions(){
+ document.dispatchEvent(new Event('creator-image-changed'));
  recommendRound=0;$('recommendAgain').hidden=true;
  $('suggestions').replaceChildren();$('dismissRecommend').hidden=true;
  $('recommend').disabled=!image;$('matchStatus').textContent=image?'画面已就绪，可以生成方案。':'请先选择背景图片或截取视频画面。';
@@ -164,10 +165,10 @@ $('recommend').onclick=()=>{
  const text=$('sample').value.trim();
  const lang=$('scriptFilter').value||(text&&Array.from(text).every(c=>c.codePointAt(0)<128)?'英文':'中文');
  try{
-  const match=ImageMatch.suggest(image,fonts,samples,lang,$('mood').value,text,recommendRound);
+  const match=ImageMatch.suggest(image,fonts,samples,lang,$('mood').value,text,recommendRound,window.CreatorScene?.get(image));
   $('suggestions').replaceChildren();$('dismissRecommend').hidden=false;$('recommendAgain').hidden=!match.results.length;
   const a=match.analysis;
-  $('matchStatus').textContent='画面 '+(a.brightness<.34?'偏暗':a.brightness>.68?'明亮':'明暗适中')+' · '+(a.warmth>.12?'暖色':'中性色调')+' · '+(match.automatic?'建议风格 ':'所选风格 ')+match.mood+'。请根据画面内容挑选。';
+  $('matchStatus').textContent='画面 '+(a.brightness<.34?'偏暗':a.brightness>.68?'明亮':'明暗适中')+' · '+(a.warmth>.12?'暖色':'中性色调')+' · '+(match.ai?'AI 建议风格 ':match.automatic?'建议风格 ':'所选风格 ')+match.mood+'。请根据画面内容挑选。';
   for(const s of match.results){
    const card=document.createElement('article');card.className='card suggestion';
    const stage=document.createElement('div');stage.className='suggestionStage';
@@ -179,6 +180,7 @@ $('recommend').onclick=()=>{
    const name=document.createElement('strong');name.textContent=s.font.name+' · '+s.font.style;
    const edit=document.createElement('button');edit.textContent='编辑方案';edit.onclick=()=>openEditor(s.font,s);
    meta.append(name,edit);card.append(stage,meta);
+   const reason=document.createElement('p');reason.className='notice';reason.textContent=s.font.style+' · '+s.mood+' 风格建议 · 已检查标题字符覆盖';card.append(reason);
    const feedback=document.createElement('div');feedback.className='suggestionFeedback';
    const buttons=[];
    for(const [label,value] of [['喜欢',1],['少推荐',-1]]){

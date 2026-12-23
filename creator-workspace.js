@@ -145,6 +145,19 @@
  for(const a of document.querySelectorAll('a[href="#posterPanel"],a[href="#videoPanel"]')){
   a.addEventListener('click',()=>{const panel=document.querySelector(a.getAttribute('href'));if(panel)panel.open=true});
  }
+ by('licenseDraftOpen').onclick=()=>{
+  const work=works.get(editing);if(!work)return;
+  const font=by('research-font').value.trim()||'相关字标或字体';
+  const source=by('research-source').value.trim();
+  by('licenseText').value='您好，\n\n我们正在为图片和视频创作者开发 Global Font Index 字体工具，希望了解《'+work.title+'》中'+font+'的权利归属及合作授权可能性。'+
+   (source?'\n资料线索：'+source:'')+'\n\n希望讨论的范围包括作品资料展示、字体试用或购买入口、授权期限、地区、使用场景及可能的收益分配。具体使用方式以双方书面约定为准。\n\n如您负责相关授权，烦请告知合作流程和所需材料。\n\n联系人：\n联系方式：\n';
+  by('licenseDialog').showModal();
+ };
+ by('licenseClose').onclick=()=>by('licenseDialog').close();
+ by('licenseDownload').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([by('licenseText').value],{type:'text/plain;charset=utf-8'})),a=el('a');
+  a.href=url;a.download='font-license-inquiry.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  by('researchEditClose').onclick=()=>by('researchEditDialog').close();
  by('researchForm').onsubmit=e=>{
   e.preventDefault();if(!editing)return;

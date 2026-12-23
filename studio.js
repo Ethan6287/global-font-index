@@ -117,6 +117,18 @@
    tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('操作取消'));
   });
  }
+ window.CreatorProjects={
+  list:()=>operation('readonly',s=>s.getAll()),
+  append:async projects=>{
+   if(!projects.length)return;
+   const db=await database();
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction('projects','readwrite'),s=tx.objectStore('projects');
+    for(const p of projects){const id=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);s.add({...p,id,updatedAt:new Date().toISOString()})}
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('导入取消'));
+   });
+  }
+ };
  function projectSettings(){
   return {fontName:selected.name,text:$('editText').value,size:$('editSize').value,x:$('posX').value,y:$('posY').value,
    color:$('editColor').value,spacing:$('spacing').value,outline:$('outline').checked,transparent:$('transparent').checked,resolution:$('exportResolution').value,weight:$('editWeight').value,direction:$('editDirection').value};

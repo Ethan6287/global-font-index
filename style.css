@@ -99,3 +99,5 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .researchForm textarea{font:inherit;color:#f3efe5;background:#171a1e;border:1px solid #40464e;border-radius:8px;padding:10px;min-height:100px}
 #researchStatus,#researchSaveStatus,#prefStatus,#stylesStatus{color:#bfc3ca;font-size:13px}
 #prefEnabled{width:auto;align-self:flex-start}
+
+.aiOptions{border:1px solid var(--line,#555);border-radius:12px;padding:12px;margin:12px 0}.aiOptions p{margin:6px 0}#licenseText{width:100%;min-height:260px;resize:vertical}#transferDialog,#licenseDialog{max-width:min(620px,92vw)}
