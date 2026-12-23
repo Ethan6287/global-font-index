@@ -1,0 +1,54 @@
+(function(root){
+function analyze(image){
+ const canvas=document.createElement('canvas');canvas.width=80;canvas.height=45;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=80,h=45;
+ const scale=Math.max(w/image.width,h/image.height);
+ ctx.fillStyle='#17191d';ctx.fillRect(0,0,w,h);
+ ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);
+ const pixels=ctx.getImageData(0,0,w,h).data,lum=new Float64Array(w*h);
+ let sum=0,warm=0,saturation=0,edge=0;
+ for(let i=0;i<w*h;i++){
+  const r=pixels[4*i],g=pixels[4*i+1],b=pixels[4*i+2];
+  lum[i]=(.2126*r+.7152*g+.0722*b)/255;sum+=lum[i];
+  warm+=(r-b)/255;saturation+=(Math.max(r,g,b)-Math.min(r,g,b))/255;
+  if(i%w>0)edge+=Math.abs(lum[i]-lum[i-1]);
+ }
+ const regions=[];
+ for(const y of [.25,.5,.75])for(const x of [.3,.5,.7]){
+  let n=0,s=0,sq=0;
+  for(let py=Math.floor((y-.09)*h);py<Math.ceil((y+.09)*h);py++)
+   for(let px=Math.floor((x-.23)*w);px<Math.ceil((x+.23)*w);px++){
+    const v=lum[py*w+px];s+=v;sq+=v*v;n++;
+   }
+  const mean=s/n,variance=Math.max(0,sq/n-mean*mean);
+  const light=mean<.52,contrast=light?(.92-mean):(mean-.08);
+  regions.push({x:Math.round(x*100),y:Math.round(y*100),color:light?'#f5e4c3':'#17191d',score:contrast-1.6*Math.sqrt(variance)-.08*Math.abs(x-.5)});
+ }
+ regions.sort((a,b)=>b.score-a.score);
+ return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
+}
+function suggest(image,fonts,samples,language,requestedMood,title){
+ const a=analyze(image);
+ const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
+ const mood=requestedMood||auto;
+ const styleWeights={
+  '悬疑':['艺术','衬线','黑体'],'浪漫':['手写','书法','衬线'],'文艺':['衬线','宋体','手写'],
+  '现代':['无衬线','黑体','艺术'],'科幻':['无衬线','黑体','艺术'],'历史':['宋体','衬线','书法'],
+  '武侠':['书法','手写','宋体'],'动作':['黑体','无衬线','艺术']
+ };
+ const weights=styleWeights[mood]||[];
+ const candidates=fonts.filter(f=>f.lang===language).map(f=>{
+  const tags=f.tags+' '+f.aliases;
+  return {font:f,score:(tags.includes(mood)?5:0)+Math.max(0,3-weights.indexOf(f.style))*(weights.includes(f.style)?1:0)};
+ });
+ const result=[],used=new Map();
+ while(candidates.length&&result.length<6){
+  candidates.sort((a,b)=>(b.score-2*(used.get(b.font.style)||0))-(a.score-2*(used.get(a.font.style)||0)));
+  const f=candidates.shift().font;used.set(f.style,(used.get(f.style)||0)+1);
+  const region=a.regions[Math.min(Math.floor(result.length/2),a.regions.length-1)];
+  result.push({font:f,text:title||samples[language]||'山河旧梦',x:region.x,y:region.y,color:region.color,mood});
+ }
+ return {analysis:a,mood,automatic:!requestedMood,results:result};
+}
+root.ImageMatch={analyze,suggest};
+})(globalThis);
