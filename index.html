@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=04"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=call1"></head>
 <body>
 <header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button><button id="stylesOpen">常用样式</button><button id="prefsOpen">推荐偏好</button><button id="researchOpen">研究资料</button><button id="transferOpen">工作区备份</button></div></header>
 <main>
-<nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#posterPanel">海报参考</a><a href="#videoPanel">视频截帧</a><a href="#rightsCatalog">影视剧名库</a></nav>
+<nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#posterPanel">海报参考</a><a href="#videoPanel">视频截帧</a><a href="#rightsCatalog">影视剧名库</a><a href="#calligraphy">碑帖书法</a></nav>
 <section class="intro"><div class="eyebrow">TYPE EXPLORER / V0.4 CREATOR STUDIO</div><h1>找到属于画面的字体</h1><p>搜索、比较并编辑标题。当前收录 <strong id="catalogCount"></strong> 款字体。</p></section>
 <div class="quickStart"><strong>快速开始</strong><a href="#posterPanel">从海报找字体</a><a href="#videoPanel">从视频截帧</a><a href="#rightsCatalog">查影视剧名</a></div>
 <section class="controls" aria-label="预览设置">
@@ -62,6 +62,38 @@
 <p id="matchStatus" role="status">请先选择背景图片或截取视频画面。</p>
 <div id="suggestions"></div>
 </section>
+
+<section id="calligraphy" class="callSection" aria-labelledby="callTitle">
+<div class="eyebrow">CHINESE CALLIGRAPHY / V0.4</div>
+<h2 id="callTitle">中文碑帖与书法专题</h2>
+<p>按书体浏览历史书法、碑刻和刻本资料。馆藏记录可能是原件、摹本或后世拓本，具体以出处说明为准。目录持续扩充。</p>
+<nav id="callTabs" aria-label="书体分类"></nav>
+<p id="callDescription" class="notice"></p>
+<div class="row"><label>搜索作品、作者或时代<input id="callSearch" placeholder="例如 王羲之、楷书、Tang"></label>
+<label><input id="callOpenOnly" type="checkbox"> 仅显示可预览的开放馆藏图</label></div>
+<div id="callWorkbench" class="callWorkbench">
+<h3>书体标题预览</h3>
+<p id="callReference" class="notice">选择一条参考资料，或直接输入标题。</p><div id="callReferenceLink"></div>
+<div class="row"><label>标题文字<input id="callText" value="山河旧梦" maxlength="40"></label>
+<label>参考字体<select id="callFont"></select></label><label>方向<select id="callDirection"><option value="horizontal">横排</option><option value="vertical">竖排</option></select></label>
+<label>颜色<input id="callColor" type="color" value="#eee7d6"></label></div>
+<p class="notice">推荐字体仅供风格接近的排版尝试，历史书迹不等同于数字字体。核对字体许可和缺字提示后再使用。</p>
+<div id="callFontSource" class="notice"></div><div id="callExtraSources" class="notice"></div>
+<div class="callPreviewWrap"><span id="callPreview"></span></div><p id="callCoverage" class="notice" role="status"></p>
+<div class="rightsActions"><button id="callEdit">进入完整编辑器</button><button id="callPng">导出透明 PNG</button>
+<label>导入有权使用的本地字体<input id="callLocalFile" type="file" accept=".ttf,.otf,.woff,.woff2"></label>
+<label><input id="callLocalActive" type="checkbox" disabled> 使用本地字体</label></div>
+<p class="notice">篆书字体来源示例 <a href="https://github.com/lxgw/LxgwSeal" target="_blank" rel="noopener noreferrer">霞鹜篆书</a>。古文字编码与今字对应需核对，本地字体仅在当前页面使用。</p>
+</div>
+<p id="callCount" class="notice" aria-live="polite"></p>
+<div id="callGrid" class="callGrid"></div><button id="callMore" hidden>显示更多参考</button>
+<details><summary>扩充本机参考目录</summary>
+<p>下载模板后填写出处、书体和作品信息，再导入本机。导入条目需自行核实。</p>
+<div class="rightsActions"><button id="callTemplate">下载 JSON 模板</button><label>导入参考<input id="callImport" type="file" accept=".json,application/json"></label></div>
+</details><p id="callStatus" role="status"></p>
+<p class="notice">馆藏元数据来自 <a href="https://github.com/metmuseum/openaccess" target="_blank" rel="noopener noreferrer">大都会艺术博物馆开放数据</a>。开放馆藏图仅在馆方标记为公共领域时提供预览。其余条目可打开馆藏页查看字形。书体分类依据标题与馆藏资料整理，仍需人工复核。</p>
+</section>
+
 <section id="gallery" aria-label="字体画廊">
 <nav id="filters" aria-label="字体分类"></nav>
 <div class="results"><h2 id="heading">字体画廊</h2><span id="total" aria-live="polite"></span></div>
@@ -175,7 +207,7 @@
 </dialog>
 <dialog id="transferDialog" aria-labelledby="transferTitle">
 <div class="dialogHead"><h2 id="transferTitle">工作区备份与迁移</h2><button id="transferClose" aria-label="关闭">×</button></div>
-<p>备份收藏、偏好、样式、研究笔记及项目背景。文件由你自行保存和传递，最大 50 MB。</p>
+<p>备份收藏、偏好、样式、研究笔记、碑帖参考及项目背景。文件由你自行保存和传递，最大 50 MB。</p>
 <div class="rightsActions"><button id="transferExport">导出工作区</button><label>导入工作区<input id="transferImport" type="file" accept=".json,application/json"></label></div>
 <p id="transferStatus" role="status"></p></dialog>
 <dialog id="licenseDialog" aria-labelledby="licenseTitle">
@@ -183,4 +215,4 @@
 <p class="notice">请核实权利人及具体授权范围。草稿不会自动发送。</p>
 <label>询问内容<textarea id="licenseText" rows="12"></textarea></label>
 <div class="rightsActions"><button id="licenseDownload">下载草稿</button></div></dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=3"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=scene1"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="market.js?v=5"></script><script src="studio.js?v=3"></script><script src="poster-reference.js?v=1"></script><script src="creator-ai.js?v=1"></script><script src="workspace-transfer.js?v=1"></script></body></html>
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=3"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=scene1"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="market.js?v=5"></script><script src="studio.js?v=3"></script><script src="poster-reference.js?v=1"></script><script src="creator-ai.js?v=1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script></body></html>

@@ -1,6 +1,6 @@
 (function () {
   const by = id => document.getElementById(id);
-  const keys = ['font-favorites', 'gfi-creator-preferences-v1', 'gfi-creator-styles-v1', 'gfi-screen-research-v1'];
+  const keys = ['font-favorites', 'gfi-creator-preferences-v1', 'gfi-creator-styles-v1', 'gfi-screen-research-v1', 'gfi-calligraphy-references-v1'];
   const status = message => { by('transferStatus').textContent = message; };
   const dataURL = blob => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -43,13 +43,13 @@
       if (pack.format !== 'global-font-index-workspace' || pack.version !== 1 || !pack.storage || !Array.isArray(pack.projects)) throw Error('备份格式不正确');
       const entries = keys.filter(k => Object.hasOwn(pack.storage, k)).map(k => [k, pack.storage[k]]);
       for (const [key, value] of entries) {
-        if (!value || typeof value !== 'object' || ((key === keys[0] || key === keys[2]) && !Array.isArray(value))) throw Error('工作区资料格式不正确');
+        if (!value || typeof value !== 'object' || ((key === keys[0] || key === keys[2] || key === keys[4]) && !Array.isArray(value))) throw Error('工作区资料格式不正确');
       }
       const projects = pack.projects.map(p => {
         if (!p || typeof p.name !== 'string' || !p.settings || !fonts.some(f => f.name === p.settings.fontName)) throw Error('项目字体或格式不匹配');
         return {name:p.name.slice(0, 60), settings:p.settings, background:decodeImage(p.background)};
       });
-      if (!confirm('导入将替换当前收藏、偏好、样式和研究笔记中备份包含的资料，并新增项目草稿。继续？')) return;
+      if (!confirm('导入将替换当前收藏、偏好、样式、研究笔记和碑帖参考中备份包含的资料，并新增项目草稿。继续？')) return;
       status('正在导入…');
       await CreatorProjects.append(projects);
       for (const [key, value] of entries) localStorage.setItem(key, JSON.stringify(value));

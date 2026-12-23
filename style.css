@@ -101,3 +101,16 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 #prefEnabled{width:auto;align-self:flex-start}
 
 .aiOptions{border:1px solid var(--line,#555);border-radius:12px;padding:12px;margin:12px 0}.aiOptions p{margin:6px 0}#licenseText{width:100%;min-height:260px;resize:vertical}#transferDialog,#licenseDialog{max-width:min(620px,92vw)}
+
+.callSection{margin:32px 0;padding:22px;border:1px solid #484c53;border-radius:18px;background:#202329}
+.callSection h2,.callSection h3{margin:8px 0}
+#callTabs,.callGrid{display:flex;gap:8px;flex-wrap:wrap}
+#callTabs button[aria-pressed="true"]{background:#e7c98e;color:#191b20}
+.callWorkbench{margin:18px 0;padding:16px;border:1px solid #4a4d55;border-radius:12px;scroll-margin-top:16px}
+.callPreviewWrap{min-height:180px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#20242a,#11141a);border:1px solid #42454c;border-radius:10px;margin:12px 0;padding:20px;overflow:auto}
+#callPreview{font-size:clamp(32px,6vw,88px);line-height:1.2;white-space:nowrap}
+.callGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.callCard{padding:14px;overflow-wrap:anywhere}
+.callCard img{display:block;max-width:100%;max-height:250px;object-fit:contain;margin:10px auto}
+.callSection details{margin:16px 0}
+.callSection a{color:#e7c98e}
