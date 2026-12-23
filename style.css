@@ -26,3 +26,10 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .rightsActions{justify-content:flex-start;margin-top:14px}.rightsActions button{font-size:13px}
 #rightsFields{display:grid;gap:12px;margin:16px 0}#rightsFields textarea{font:inherit;min-height:80px;background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8px;padding:11px}
 #rightsForm .rightsActions{justify-content:flex-start}#rightsForm button[type=submit],#partnerOpen{border-color:#d8af70;color:#efc98f}
+
+[hidden]{display:none!important}
+.links{flex-wrap:wrap;justify-content:flex-start}
+#moreFonts{display:block;margin:22px auto;border-color:#d8af70;color:#efc98f}
+#coverageDialog p{line-height:1.6;overflow-wrap:anywhere}
+#coverageDialog .rightsActions{justify-content:flex-start}
+#coverageText{margin-top:6px}

@@ -1,10 +1,11 @@
 const {fonts,samples,matches,rank}=FontCatalog;
 const $=id=>document.getElementById(id);
 let saved=[];try{saved=JSON.parse(localStorage.getItem('font-favorites')||'[]');if(!Array.isArray(saved))saved=[]}catch{}
+let pageLimit=48,lastQuery='',fontReady=false;
 let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
 const filters=['全部','中文','英文','日文','韩文','宋体','黑体','书法','手写','衬线','无衬线','艺术','历史文字'];
 const loading=new Map();
-for(const lang of [...new Set(fonts.map(f=>f.lang))]){
+for(const lang of [...new Set(fonts.map(f=>f.lang))].sort((a,b)=>a.localeCompare(b,'zh-CN')){
  const option=document.createElement('option');option.value=lang;option.textContent=lang;$('scriptFilter').append(option);
 }
 function loadFont(f){
@@ -25,16 +26,17 @@ function render(){
  filters.forEach(f=>{let b=document.createElement('button');b.textContent=f;b.className=f===filter?'active':'';b.setAttribute('aria-pressed',String(f===filter));b.onclick=()=>{filter=f;only=false;render()};$('filters').append(b)});
  const q=$('search').value, mood=$('mood').value;
  const list=fonts.filter(f=>matches(f,q,filter)&&(!$('scriptFilter').value||f.lang===$('scriptFilter').value)&&(!only||saved.includes(f.name))).sort((a,b)=>rank(b,mood)-rank(a,mood));
+ const queryKey=JSON.stringify([q,mood,filter,$('scriptFilter').value,only]);if(queryKey!==lastQuery){pageLimit=48;lastQuery=queryKey}
  $('heading').textContent=only?'我的收藏':'字体画廊';$('total').textContent=list.length+' 款字体';
  $('sizeValue').textContent=$('size').value+' px';$('spacingValue').textContent=$('spacing').value+' px';
  if(observer)observer.disconnect();$('grid').replaceChildren();
  if(!list.length){let p=document.createElement('p');p.textContent='没有符合条件的字体，试试其他关键词。';$('grid').append(p)}
- list.forEach(f=>{
+ list.slice(0,pageLimit).forEach(f=>{
  const card=document.createElement('article');card.className='card';
  const preview=document.createElement('div');preview.className='preview';preview.style.fontFamily='"'+f.name+'",serif';
  preview.style.fontSize=$('size').value+'px';preview.style.letterSpacing=$('spacing').value+'px';preview.style.color=$('color').value;
  if(bg)preview.style.backgroundImage='linear-gradient(#0004,#0004),url("'+bg+'")';
- preview.dir='auto';preview.textContent=$('sample').value||samples[f.lang];
+ preview.dir='auto';preview.textContent=$('sample').value||FontCatalog.sampleFor(f);
  const meta=document.createElement('div');meta.className='meta';
  const info=document.createElement('div'), title=document.createElement('strong'), sub=document.createElement('small');
  title.textContent=f.name;sub.textContent=f.lang+' · '+f.style+' · '+f.tags;info.append(title,sub);
@@ -44,9 +46,12 @@ function render(){
  const links=document.createElement('div');links.className='links';
  const a=document.createElement('a');a.href=f.source;a.target='_blank';a.rel='noopener';a.textContent='来源与许可';
  const edit=document.createElement('button');edit.textContent='编辑标题';edit.onclick=()=>openEditor(f);
- links.append(a);if(f.licenseUrl){const lic=document.createElement('a');lic.href=f.licenseUrl;lic.target='_blank';lic.rel='noopener';lic.textContent='OFL 许可';links.append(lic)}links.append(edit);card.append(preview,meta,links);$('grid').append(card);
+ links.append(a);if(f.licenseUrl){const lic=document.createElement('a');lic.href=f.licenseUrl;lic.target='_blank';lic.rel='noopener';lic.textContent=f.license;links.append(lic)}
+ const coverage=document.createElement('button');coverage.textContent='字符覆盖';coverage.onclick=()=>openCoverage(f);links.append(coverage,edit);card.append(preview,meta,links);$('grid').append(card);
  preview.fontRecord=f;if(observer)observer.observe(preview);else loadFont(f).catch(()=>{});
  });
+ $('moreFonts').hidden=list.length<=pageLimit;
+ $('moreFonts').textContent='显示更多字体 · '+Math.min(48,Math.max(0,list.length-pageLimit))+' 款';
 }
 function draw(){
  if(!selected)return;
@@ -62,18 +67,18 @@ function draw(){
  ctx.fillStyle=$('editColor').value;ctx.fillText(text,x,y,w*.9);
 }
 async function openEditor(f,suggestion=null){
- selected=f;const version=++loadVersion;
+ selected=f;fontReady=false;const version=++loadVersion;
  $('selectedName').textContent=f.name+' · 1280 × 720';
- $('editText').value=suggestion?suggestion.text:($('sample').value||samples[f.lang]);$('editColor').value=suggestion?suggestion.color:$('color').value;
+ $('editText').value=suggestion?suggestion.text:($('sample').value||FontCatalog.sampleFor(f));$('editColor').value=suggestion?suggestion.color:$('color').value;
  $('editSize').value=80;$('posX').value=suggestion?suggestion.x:50;$('posY').value=suggestion?suggestion.y:50;
  $('editStatus').textContent='正在加载字体…';$('export').disabled=true;
  $('editor').showModal();draw();
  try{
  await loadFont(f);
- const faces=await document.fonts.load('80px "'+f.name+'"',$('editText').value||samples[f.lang]);
+ const faces=await document.fonts.load('80px "'+f.name+'"',$('editText').value||FontCatalog.sampleFor(f));
  if(!faces.length)throw new Error('字体不可用');
  if(version!==loadVersion)return;
- $('editStatus').textContent='字体已加载。请检查文字显示效果。';$('export').disabled=false;draw();
+ fontReady=true;$('editStatus').textContent='字体已加载。';refreshEditorCoverage();draw();
  }catch{if(version===loadVersion)$('editStatus').textContent='字体加载失败，请检查网络后重新打开编辑器。';}
 }
 ['sample','search','size','color','spacing','mood','scriptFilter'].forEach(id=>$(id).addEventListener('input',render));
@@ -87,7 +92,7 @@ $('upload').onchange=()=>{
 $('clear').onclick=()=>{if(bg)URL.revokeObjectURL(bg);bg='';image=null;$('upload').value='';render()};
 ['editText','editSize','posX','posY','editColor','outline'].forEach(id=>$(id).addEventListener('input',draw));
 $('closeEditor').onclick=()=>$('editor').close();
-$('editor').addEventListener('close',()=>{loadVersion++;selected=null});
+$('editor').addEventListener('close',()=>{loadVersion++;selected=null;fontReady=false});
 $('export').onclick=()=>{
  draw();let canvas=$('canvas'),out=canvas;
  if($('transparent').checked&&image){
@@ -134,3 +139,30 @@ $('dismissRecommend').onclick=resetSuggestions;
 $('upload').addEventListener('change',()=>{resetSuggestions();$('recommend').disabled=true});
 $('clear').addEventListener('click',resetSuggestions);
 ['sample','scriptFilter','mood'].forEach(id=>$(id).addEventListener('input',resetSuggestions));
+
+$('moreFonts').onclick=()=>{pageLimit+=48;render()};
+function refreshEditorCoverage(){
+ if(!selected||!fontReady)return;
+ const result=FontCatalog.checkCoverage(selected,$('editText').value);
+ const ok=result.known&&!result.missing.length;
+ $('export').disabled=!ok;
+ $('editStatus').textContent=!result.known?'此字体的字符映射未知。':result.missing.length?'常规字符映射缺少 '+result.missing.join(' ' )+'，请换字体或修改文字后导出。':'字体已加载，输入字符均有常规映射。';
+}
+$('editText').addEventListener('input',refreshEditorCoverage);
+let coverageFont=null;
+function openCoverage(f){
+ coverageFont=f;
+ $('coverageTitle').textContent=f.name+' · 字符覆盖';
+ $('coverageText').value=$('sample').value||FontCatalog.sampleFor(f);
+ $('coverageMeta').textContent='主文字系统 '+f.primaryScript+' · 官方声明子集 '+f.subsets.join(', ')+' · '+f.license;
+ $('coverageLicense').href=f.licenseUrl;
+ $('coverageSource').href='https://github.com/google/fonts/blob/main/'+f.cmapFile.split('/').map(encodeURIComponent).join('/');
+ updateCoverage();$('coverageDialog').showModal();
+}
+function updateCoverage(){
+ if(!coverageFont)return;
+ const r=FontCatalog.checkCoverage(coverageFont,$('coverageText').value);
+ $('coverageResult').textContent=!r.known?'无映射数据。':r.missing.length?'已映射 '+(r.total-r.missing.length)+' / '+r.total+' 个不同字符。缺少 '+r.missing.map(c=>c+' (U+'+c.codePointAt(0).toString(16).toUpperCase()+')').join(' · '):'已映射 '+r.total+' 个不同字符。';
+}
+$('coverageText').oninput=updateCoverage;
+$('coverageClose').onclick=()=>$('coverageDialog').close();
