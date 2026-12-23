@@ -13,3 +13,10 @@ test('search matches aliases, categories and tags',()=>{
  assert.equal(matches(f,'不存在'),false);
  assert.equal(rank(f,'武侠'),1);
 });
+
+test('expanded scripts have native samples and license links',()=>{
+ for(const lang of ['阿拉伯文','希伯来文','天城文','泰文','西里尔文']){
+  const found=fonts.filter(f=>f.lang===lang);assert.ok(found.length);assert.ok(samples[lang]);
+  for(const f of found)assert.ok(f.licenseUrl.endsWith('/OFL.txt'));
+ }
+});
