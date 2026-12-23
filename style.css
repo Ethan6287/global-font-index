@@ -14,3 +14,15 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 #cinemaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
 .cinemaSample{min-height:128px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#39302a,#171a20 75%);font-size:clamp(28px,4vw,48px);letter-spacing:.08em;padding:12px;text-align:center}
 .cinemaBody{padding:14px}.cinemaBody button{float:right}.cinemaBody p{font-size:14px}
+
+.rightsPanel{margin:24px 0;padding:20px;border:1px solid #63533d;background:#20242a;border-radius:16px}
+.rightsPanel h2{margin:8px 0}.rightsPanel>p,#rightsContext,#rightsStatus{color:#bfc3ca;line-height:1.6}
+.rightsToolbar,.rightsCardTop,.rightsActions,.rightsActions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rightsToolbar{margin:18px 0;color:#bfc3ca;font-size:13px}
+#rightsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.rightsCard{padding:16px}.rightsCardTop{font-size:12px;color:#bfc3ca}
+.rightsBadge{border:1px solid #806b4e;border-radius:20px;color:#e1b97e;padding:3px 9px}
+.rightsCard h3{margin:12px 0 4px;font-size:23px;overflow-wrap:anywhere}.rightsAlt{font-size:13px;color:#bfc3ca;margin:5px 0;overflow-wrap:anywhere}
+.rightsActions{justify-content:flex-start;margin-top:14px}.rightsActions button{font-size:13px}
+#rightsFields{display:grid;gap:12px;margin:16px 0}#rightsFields textarea{font:inherit;min-height:80px;background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8px;padding:11px}
+#rightsForm .rightsActions{justify-content:flex-start}#rightsForm button[type=submit],#partnerOpen{border-color:#d8af70;color:#efc98f}
