@@ -1,42 +1,99 @@
-const fonts = [
- ["Noto Serif SC","中文","宋体"],["Noto Sans SC","中文","黑体"],["Ma Shan Zheng","中文","书法"],["Zhi Mang Xing","中文","书法"],["Long Cang","中文","手写"],["Liu Jian Mao Cao","中文","书法"],["ZCOOL XiaoWei","中文","宋体"],["ZCOOL KuaiLe","中文","艺术"],
- ["Inter","英文","无衬线"],["Playfair Display","英文","衬线"],["Bebas Neue","英文","无衬线"],["Cinzel","英文","衬线"],["Oswald","英文","无衬线"],["Pacifico","英文","手写"],["Cormorant Garamond","英文","衬线"],["Space Grotesk","英文","无衬线"],["Dancing Script","英文","手写"],["Noto Sans JP","日文","无衬线"],["Noto Sans KR","韩文","无衬线"]
-];
+const {fonts,samples,matches,rank}=FontCatalog;
 const $=id=>document.getElementById(id);
-const names=fonts.map(f=>f[0]);
-const sheet=document.createElement('link'); sheet.rel='stylesheet';
-sheet.href='https://fonts.googleapis.com/css2?'+names.map(n=>'family='+encodeURIComponent(n).replace(/%20/g,'+')).join('&')+'&display=swap'; document.head.append(sheet);
 let saved=[];try{saved=JSON.parse(localStorage.getItem('font-favorites')||'[]');if(!Array.isArray(saved))saved=[]}catch{}
-let filter='全部', only=false, bg='';
+let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
 const filters=['全部','中文','英文','日文','韩文','宋体','黑体','书法','手写','衬线','无衬线','艺术'];
+const loading=new Map();
+function loadFont(f){
+ if(loading.has(f.name))return loading.get(f.name);
+ const promise=new Promise((resolve,reject)=>{
+  const link=document.createElement('link');link.rel='stylesheet';
+  link.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.google).replace(/%20/g,'+')+'&display=swap';
+  link.onload=()=>resolve();link.onerror=()=>reject(new Error('字体加载失败'));document.head.append(link);
+ });
+ loading.set(f.name,promise);promise.catch(()=>loading.delete(f.name));return promise;
+}
+const observer=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);loadFont(e.target.fontRecord).catch(()=>{e.target.title='在线字体加载失败，请检查网络'});}
+},{rootMargin:'150px'}):null;
 function render(){
- $('count').textContent=saved.length;
- $('favorites').classList.toggle('active',only);
- $('filters').replaceChildren();
- filters.forEach(f=>{let b=document.createElement('button');b.textContent=f;b.className=f===filter?'active':'';b.onclick=()=>{filter=f;only=false;render()};$('filters').append(b)});
- let q=$('search').value.trim().toLowerCase();
- let list=fonts.filter(f=>(filter==='全部'||f.includes(filter))&&(!only||saved.includes(f[0]))&&f.join(' ').toLowerCase().includes(q));
+ $('catalogCount').textContent=fonts.length;$('count').textContent=saved.length;
+ $('favorites').classList.toggle('active',only);$('filters').replaceChildren();
+ filters.forEach(f=>{let b=document.createElement('button');b.textContent=f;b.className=f===filter?'active':'';b.setAttribute('aria-pressed',String(f===filter));b.onclick=()=>{filter=f;only=false;render()};$('filters').append(b)});
+ const q=$('search').value, mood=$('mood').value;
+ const list=fonts.filter(f=>matches(f,q,filter)&&(!only||saved.includes(f.name))).sort((a,b)=>rank(b,mood)-rank(a,mood));
  $('heading').textContent=only?'我的收藏':'字体画廊';$('total').textContent=list.length+' 款字体';
- $('grid').replaceChildren();
- if(!list.length){let p=document.createElement('p');p.textContent='没有符合条件的字体。';$('grid').append(p)}
- list.forEach(([name,lang,style])=>{
- let card=document.createElement('article');card.className='card';
- let preview=document.createElement('div');preview.className='preview';
- preview.style.fontFamily='"'+name+'",'+(lang==='中文'?'"PingFang SC",serif':'serif');
- preview.style.fontSize=$('size').value+'px';preview.style.color=$('color').value;
+ $('sizeValue').textContent=$('size').value+' px';$('spacingValue').textContent=$('spacing').value+' px';
+ if(observer)observer.disconnect();$('grid').replaceChildren();
+ if(!list.length){let p=document.createElement('p');p.textContent='没有符合条件的字体，试试其他关键词。';$('grid').append(p)}
+ list.forEach(f=>{
+ const card=document.createElement('article');card.className='card';
+ const preview=document.createElement('div');preview.className='preview';preview.style.fontFamily='"'+f.name+'",serif';
+ preview.style.fontSize=$('size').value+'px';preview.style.letterSpacing=$('spacing').value+'px';preview.style.color=$('color').value;
  if(bg)preview.style.backgroundImage='linear-gradient(#0004,#0004),url("'+bg+'")';
- preview.textContent=$('sample').value||(lang==='中文'?'山河旧梦':'Beyond the Horizon');
- let meta=document.createElement('div');meta.className='meta';
- let info=document.createElement('div');let title=document.createElement('strong');title.textContent=name;let sub=document.createElement('small');sub.textContent=lang+' · '+style;info.append(title,sub);
- let heart=document.createElement('button');heart.textContent=saved.includes(name)?'♥':'♡';heart.setAttribute('aria-label','收藏 '+name);
- heart.onclick=()=>{saved=saved.includes(name)?saved.filter(n=>n!==name):[...saved,name];try{localStorage.setItem('font-favorites',JSON.stringify(saved))}catch{}render()};
+ preview.textContent=$('sample').value||samples[f.lang];
+ const meta=document.createElement('div');meta.className='meta';
+ const info=document.createElement('div'), title=document.createElement('strong'), sub=document.createElement('small');
+ title.textContent=f.name;sub.textContent=f.lang+' · '+f.style+' · '+f.tags;info.append(title,sub);
+ const heart=document.createElement('button');heart.textContent=saved.includes(f.name)?'♥':'♡';heart.setAttribute('aria-label','收藏 '+f.name);heart.setAttribute('aria-pressed',String(saved.includes(f.name)));
+ heart.onclick=()=>{saved=saved.includes(f.name)?saved.filter(n=>n!==f.name):[...saved,f.name];try{localStorage.setItem('font-favorites',JSON.stringify(saved))}catch{}render()};
  meta.append(info,heart);
- let links=document.createElement('div');links.className='links';let a=document.createElement('a');a.href='https://fonts.google.com/specimen/'+name.replace(/ /g,'+');a.target='_blank';a.rel='noopener';a.textContent='来源与许可';links.append(a);
- card.append(preview,meta,links);$('grid').append(card);
+ const links=document.createElement('div');links.className='links';
+ const a=document.createElement('a');a.href=f.source;a.target='_blank';a.rel='noopener';a.textContent='来源与许可';
+ const edit=document.createElement('button');edit.textContent='编辑标题';edit.onclick=()=>openEditor(f);
+ links.append(a,edit);card.append(preview,meta,links);$('grid').append(card);
+ preview.fontRecord=f;if(observer)observer.observe(preview);else loadFont(f).catch(()=>{});
  });
 }
-['sample','search','size','color'].forEach(id=>$(id).addEventListener('input',render));
+function draw(){
+ if(!selected)return;
+ const canvas=$('canvas'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);
+ if(image){const s=Math.max(w/image.width,h/image.height);ctx.drawImage(image,(w-image.width*s)/2,(h-image.height*s)/2,image.width*s,image.height*s)}
+ const size=Number($('editSize').value);
+ ctx.font=size+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const x=w*Number($('posX').value)/100,y=h*Number($('posY').value)/100, text=$('editText').value;
+ if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
+ if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,size/12);ctx.lineJoin='round';ctx.strokeText(text,x,y,w*.9)}
+ ctx.fillStyle=$('editColor').value;ctx.fillText(text,x,y,w*.9);
+}
+async function openEditor(f){
+ selected=f;const version=++loadVersion;
+ $('selectedName').textContent=f.name+' · 1280 × 720';
+ $('editText').value=$('sample').value||samples[f.lang];$('editColor').value=$('color').value;
+ $('editSize').value=80;$('posX').value=50;$('posY').value=50;
+ $('editStatus').textContent='正在加载字体…';$('export').disabled=true;
+ $('editor').showModal();draw();
+ try{
+ await loadFont(f);
+ const faces=await document.fonts.load('80px "'+f.name+'"',$('editText').value||samples[f.lang]);
+ if(!faces.length)throw new Error('字体不可用');
+ if(version!==loadVersion)return;
+ $('editStatus').textContent='字体已加载。请检查文字显示效果。';$('export').disabled=false;draw();
+ }catch{if(version===loadVersion)$('editStatus').textContent='字体加载失败，请检查网络后重新打开编辑器。';}
+}
+['sample','search','size','color','spacing','mood'].forEach(id=>$(id).addEventListener('input',render));
 $('favorites').onclick=()=>{only=!only;filter='全部';render()};
-$('upload').onchange=()=>{let file=$('upload').files[0];if(!file)return;if(bg)URL.revokeObjectURL(bg);bg=URL.createObjectURL(file);render()};
-$('clear').onclick=()=>{if(bg)URL.revokeObjectURL(bg);bg='';$('upload').value='';render()};
+$('upload').onchange=()=>{
+ const file=$('upload').files[0];if(!file)return;
+ const url=URL.createObjectURL(file), im=new Image();
+ im.onload=()=>{if(bg)URL.revokeObjectURL(bg);bg=url;image=im;render()};
+ im.onerror=()=>{URL.revokeObjectURL(url);$('upload').value='';alert('无法读取该图片。')};im.src=url;
+};
+$('clear').onclick=()=>{if(bg)URL.revokeObjectURL(bg);bg='';image=null;$('upload').value='';render()};
+['editText','editSize','posX','posY','editColor','outline'].forEach(id=>$(id).addEventListener('input',draw));
+$('closeEditor').onclick=()=>$('editor').close();
+$('editor').addEventListener('close',()=>{loadVersion++;selected=null});
+$('export').onclick=()=>{
+ draw();let canvas=$('canvas'),out=canvas;
+ if($('transparent').checked&&image){
+ out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
+ const ctx=out.getContext('2d');ctx.font=Number($('editSize').value)+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
+ const x=1280*Number($('posX').value)/100,y=720*Number($('posY').value)/100,t=$('editText').value;
+ if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,Number($('editSize').value)/12);ctx.lineJoin='round';ctx.strokeText(t,x,y,1152)}
+ ctx.fillStyle=$('editColor').value;ctx.fillText(t,x,y,1152);
+ }
+ out.toBlob(blob=>{if(!blob){$('editStatus').textContent='导出失败。';return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='font-title.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
+};
 render();
