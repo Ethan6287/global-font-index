@@ -1,28 +1,52 @@
-(function market(){
- const by=id=>document.getElementById(id);
- const root=by("rightsGrid"), dialog=by("rightsDialog"), form=by("rightsForm");
- let mode="", work=null, current={};
+(function screenMarket(){
+ const by=id=>document.getElementById(id),root=by("rightsGrid"),dialog=by("rightsDialog"),form=by("rightsForm");
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
  const action=(label,fn)=>{const n=el("button",label);n.type="button";n.onclick=fn;return n};
+ const link=(label,url)=>{const n=el("a",label);n.href=url;n.target="_blank";n.rel="noopener noreferrer";return n};
+ const ids=new Set(RightsCatalog.map(r=>r.id)),storageKey="screen-ranks-v1";
+ let ranks={},limit=24,mode="",work=null,current={};
+ try{const x=JSON.parse(localStorage.getItem(storageKey)||"{}");for(const [id,v] of Object.entries(x))if(ids.has(id)&&v&&typeof v==="object")ranks[id]=v}catch{}
+ const observer=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);loadFont(e.target.fontRecord).catch(()=>{})}
+ },{rootMargin:"150px"}):null;
  function render(){
-  const q=by("rightsSearch").value.trim().toLowerCase(),lang=by("rightsLanguage").value,type=by("rightsType").value;
-  const list=RightsCatalog.filter(r=>(!lang||r.language===lang)&&(!type||r.type===type)&&[r.title,r.alternate,r.genre].join(" ").toLowerCase().includes(q));
-  root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 条资料";
+  const q=by("rightsSearch").value.trim().toLowerCase(),lang=by("rightsLanguage").value,type=by("rightsType").value,
+   mood=by("rightsMood").value,sort=by("rightsSort").value;
+  const list=RightsCatalog.filter(r=>(!lang||r.language===lang)&&(!type||r.type===type)&&(!mood||r.mood===mood)&&
+   [r.title,r.alternate,r.genre,r.mood,r.id].join(" ").toLowerCase().includes(q));
+  if(sort==="links")list.sort((a,b)=>(b.links||0)-(a.links||0));
+  else if(sort==="year")list.sort((a,b)=>(b.year||0)-(a.year||0));
+  else if(sort==="imdb"||sort==="douban")list.sort((a,b)=>(ranks[a.id]?.[sort]??Infinity)-(ranks[b.id]?.[sort]??Infinity));
+  if(observer)observer.disconnect();
+  root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 部作品";
   if(!list.length)root.append(el("p","没有匹配的作品，请调整筛选。"));
-  for(const r of list){
-   const card=el("article",undefined,"card rightsCard");
-   const top=el("div",undefined,"rightsCardTop");
-   top.append(el("span",r.language+" · "+r.type+" · "+r.year),el("span",r.rights.verified?"授权已核验":"待授权","rightsBadge"));
-   card.append(top,el("h3",r.title));
-   if(r.alternate)card.append(el("p",r.alternate,"rightsAlt"));
-   card.append(el("p",r.genre+" · 权利方待核实","rightsAlt"));
-   const links=el("div",undefined,"rightsActions");
-   const source=el("a","作品资料");source.href=r.source;source.target="_blank";source.rel="noopener noreferrer";links.append(source);
-   links.append(action("准备授权申请",()=>open("request",r)));
-   const font=FontCatalog.fonts.find(f=>f.name===r.substitute);
-   if(font)links.append(action("替代字体编辑",()=>openEditor(font,{text:r.title,color:"#eee7d6",x:50,y:50})));
-   card.append(links);root.append(card);
+  for(const r of list.slice(0,limit)){
+   const card=el("article",undefined,"card screenCard"),stage=el("div",undefined,"screenStage"),font=FontCatalog.fonts.find(f=>f.name===r.substitute);
+   const title=el("span",r.title);title.dir="auto";title.style.color=r.color||"#eee7d6";
+   if(font){title.style.fontFamily='"'+font.name+'",serif';title.fontRecord=font}
+   stage.append(title);card.append(stage);
+   if(font){if(observer)observer.observe(title);else loadFont(font).catch(()=>{})}
+   const body=el("div",undefined,"screenBody"),top=el("div",undefined,"rightsCardTop");
+   top.append(el("span",[r.language,r.type,r.year||"年份待补充"].join(" · ")),el("span","原字标待核实","rightsBadge"));
+   body.append(top,el("h3",r.title));
+   if(r.alternate&&r.alternate!==r.title)body.append(el("p",r.alternate,"rightsAlt"));
+   body.append(el("p",r.genre+" · 风格建议 "+r.mood,"rightsAlt"));
+   const rankText=[ranks[r.id]?.imdb?"IMDb 本地排名 "+ranks[r.id].imdb:"",ranks[r.id]?.douban?"豆瓣本地排名 "+ranks[r.id].douban:""].filter(Boolean).join(" · ");
+   if(rankText)body.append(el("p",rankText,"rightsAlt"));
+   body.append(el("p",r.note,"screenNote"));
+   if(font)body.append(el("p","替代字体 · "+font.name,"rightsAlt"));
+   const actions=el("div",undefined,"rightsActions");
+   if(font)actions.append(action("编辑此风格",()=>openEditor(font,{text:$("sample").value.trim()||r.title,color:r.color,x:50,y:50})));
+   const alt=FontCatalog.fonts.find(f=>f.name===r.alternatives?.[0]);
+   if(alt)actions.append(action("备选字体",()=>openEditor(alt,{text:$("sample").value.trim()||r.title,color:r.color,x:50,y:50})));
+   actions.append(action("授权申请草稿",()=>open("request",r)));
+   const sources=el("div",undefined,"rightsActions screenSources");
+   sources.append(link("作品资料",r.source),link("IMDb 查询","https://www.imdb.com/find/?q="+encodeURIComponent(r.alternate||r.title)),
+    link("豆瓣查询","https://search.douban.com/movie/subject_search?search_text="+encodeURIComponent(r.title)));
+   if(r.wikidata&&r.wikidata!==r.source)sources.append(link("Wikidata",r.wikidata));
+   body.append(actions,sources,el("small","目录编号 "+r.id,"rightsAlt"));card.append(body);root.append(card);
   }
+  by("rightsMore").hidden=list.length<=limit;by("rightsMore").textContent="显示更多 · "+Math.min(24,Math.max(0,list.length-limit))+" 部";
  }
  const fields={
   request:[["name","申请人或机构","text"],["email","联系邮箱","email"],["use","使用场景及商业用途","text"],["territory","使用地区与期限","text"],["notes","补充说明","textarea",false]],
@@ -31,7 +55,7 @@
  function open(kind,r=null){
   mode=kind;work=r;current={};form.reset();by("rightsFields").replaceChildren();
   by("rightsDialogTitle").textContent=kind==="request"?"准备授权申请":"版权方入驻资料";
-  by("rightsContext").textContent=r?r.title+" · 资料尚未核实权属，申请需联系实际权利方。":"填写合作资料供后续人工核验。分成比例仅为提议。";
+  by("rightsContext").textContent=r?r.title+" · 权利方尚未核实，请联系实际权利方。":"填写合作资料供后续人工核验。分成比例仅为提议。";
   by("rightsStatus").textContent="资料仅保存在当前浏览器，尚未发送。";
   try{current=JSON.parse(localStorage.getItem("rights-draft-"+kind+"-"+(r?r.id:"partner"))||"{}")}catch{}
   for(const [key,label,type,required=true] of fields[kind]){
@@ -39,25 +63,67 @@
    if(type!=="textarea")input.type=type;
    input.name=key;input.required=required;
    if(type==="number"){input.min="0";input.max="100";input.step="0.1"}
-   input.value=current[key]||"";wrap.append(input);by("rightsFields").append(wrap);
+   input.value=current[key]??"";wrap.append(input);by("rightsFields").append(wrap);
   }
   dialog.showModal();
  }
  function data(){return {kind:mode,workId:work?.id||null,workTitle:work?.title||null,fields:Object.fromEntries(new FormData(form)),updatedAt:new Date().toISOString(),status:"draft"}}
  const key=()=>"rights-draft-"+mode+"-"+(work?work.id:"partner");
  form.onsubmit=e=>{
-  e.preventDefault();const d=data();
-  try{localStorage.setItem(key(),JSON.stringify(d.fields));by("rightsStatus").textContent="草稿已保存在当前浏览器，尚未发送。"}
+  e.preventDefault();try{localStorage.setItem(key(),JSON.stringify(data().fields));by("rightsStatus").textContent="草稿已保存在当前浏览器，尚未发送。"}
   catch{by("rightsStatus").textContent="浏览器无法保存草稿，请下载资料。"}
  };
- by("rightsDownload").onclick=()=>{
-  if(!form.reportValidity())return;
-  const blob=new Blob([JSON.stringify(data(),null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="font-rights-"+mode+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  by("rightsStatus").textContent="资料已生成下载，尚未发送。";
+ function download(blob,name){
+  const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ by("rightsDownload").onclick=()=>{if(!form.reportValidity())return;download(new Blob([JSON.stringify(data(),null,2)],{type:"application/json"}),"font-rights-"+mode+".json");by("rightsStatus").textContent="资料已生成下载，尚未发送。"};
+ by("rightsClose").onclick=()=>dialog.close();by("partnerOpen").onclick=()=>open("partner");
+ function csvCell(v){return '"'+String(v??"").replaceAll('"','""')+'"'}
+ by("rankTemplate").onclick=()=>{
+  const rows=[["id","source","rank","title"],...RightsCatalog.map(r=>[r.id,"","",r.title])];
+  download(new Blob(["\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),"screen-rank-template.csv");
  };
- by("rightsClose").onclick=()=>dialog.close();
- by("partnerOpen").onclick=()=>open("partner");
- ["rightsSearch","rightsLanguage","rightsType"].forEach(id=>by(id).addEventListener("input",render));
- render();
+ function parseCSV(text){
+  const rows=[];let row=[],cell="",quoted=false;
+  text=text.replace(/^\uFEFF/,"");
+  for(let i=0;i<text.length;i++){
+   const c=text[i];
+   if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++}else if(c==='"')quoted=false;else cell+=c}
+   else if(c==='"'&&cell==="")quoted=true;
+   else if(c===","){row.push(cell);cell=""}
+   else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);rows.push(row);row=[];cell=""}
+   else cell+=c;
+  }
+  if(quoted)throw Error("CSV 引号未闭合");
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows;
+ }
+ by("rankFile").onchange=async()=>{
+  const file=by("rankFile").files[0];if(!file)return;
+  try{
+   if(file.size>2*1024*1024)throw Error("文件超过 2 MB");
+   const rows=parseCSV(await file.text()),head=(rows.shift()||[]).map(s=>s.trim().toLowerCase());
+   const ix=["id","source","rank"].map(k=>head.indexOf(k));if(ix.some(i=>i<0))throw Error("缺少 id、source 或 rank 列");
+   const next=JSON.parse(JSON.stringify(ranks)),seen=new Set();let count=0;
+   for(const row of rows){
+    const [id,rawSource,rawRank]=ix.map(i=>(row[i]||"").trim());
+    if(!rawSource&&!rawRank)continue;
+    const source=rawSource.toLowerCase()==="豆瓣"?"douban":rawSource.toLowerCase(),n=Number(rawRank);
+    if(!ids.has(id)||!["imdb","douban"].includes(source)||!/^\d+$/.test(rawRank)||n<1||n>2000)throw Error("存在无效编号、来源或排名（1–2000）");
+    const key=id+":"+source;if(seen.has(key))throw Error("存在重复作品和来源");seen.add(key);
+    (next[id]||(next[id]={}))[source]=n;count++;
+   }
+   if(!count)throw Error("没有填写排名");
+   localStorage.setItem(storageKey,JSON.stringify(next));ranks=next;limit=24;render();
+   by("rankStatus").textContent="已在本机导入 "+count+" 条排名。可通过排序菜单查看。";
+  }catch(e){by("rankStatus").textContent="导入失败："+e.message+"。原有排名保持不变。"}
+  finally{by("rankFile").value=""}
+ };
+ by("rankClear").onclick=()=>{
+  if(!confirm("清除当前浏览器的导入排名？"))return;
+  try{localStorage.removeItem(storageKey);ranks={};limit=24;render();by("rankStatus").textContent="本地排名已清除。"}
+  catch{by("rankStatus").textContent="无法清除本地排名。"}
+ };
+ ["rightsSearch","rightsLanguage","rightsType","rightsMood","rightsSort"].forEach(id=>by(id).addEventListener("input",()=>{limit=24;render()}));
+ by("rightsMore").onclick=()=>{limit+=24;render()};render();
 })();
