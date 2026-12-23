@@ -20,6 +20,7 @@
   const sw=image.naturalWidth*box.w,sh=image.naturalHeight*box.h,s=Math.min(1,600/Math.max(sw,sh));
   crop.width=Math.max(1,Math.round(sw*s));crop.height=Math.max(1,Math.round(sh*s));
   cropCtx.drawImage(image,image.naturalWidth*box.x,image.naturalHeight*box.y,sw,sh,0,0,crop.width,crop.height);
+  if(!drag)document.dispatchEvent(new CustomEvent('poster-crop-changed',{detail:{image,box:{...box}}}));
   if(sync)for(const k of ['x','y','w','h'])by('poster'+k.toUpperCase()).value=String(Math.round(box[k]*100));
  }
  function point(e){
@@ -34,7 +35,11 @@
   box={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.max(.01,Math.abs(p.x-drag.x)),h:Math.max(.01,Math.abs(p.y-drag.y))};
   box.x=Math.min(box.x,1-box.w);box.y=Math.min(box.y,1-box.h);drawSelection();
  });
- const endDrag=()=>{drag=null};
+ const endDrag=()=>{
+  if(!drag)return;
+  drag=null;
+  if(image)document.dispatchEvent(new CustomEvent('poster-crop-changed',{detail:{image,box:{...box}}}));
+ };
  canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
  for(const k of ['x','y','w','h'])by('poster'+k.toUpperCase()).onchange=()=>{
   if(!image)return;
@@ -45,6 +50,7 @@
  };
  by('posterFile').onchange=()=>{
   const file=by('posterFile').files[0];if(!file)return;
+  document.dispatchEvent(new Event('poster-crop-cleared'));
   invalidate();image=null;by('posterMatch').disabled=true;by('posterWorkspace').hidden=true;
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
   const current=url,im=new Image();
@@ -58,6 +64,7 @@
   im.onerror=()=>{if(current===url)by('posterStatus').textContent='无法读取图片，请选择其他图片。'};im.src=current;
  };
  by('posterClear').onclick=()=>{
+  document.dispatchEvent(new Event('poster-crop-cleared'));
   revision++;image=null;drag=null;if(url)URL.revokeObjectURL(url);url='';
   by('posterFile').value='';by('posterWorkspace').hidden=true;by('posterMatch').disabled=true;
   by('posterResults').replaceChildren();by('posterAnalysis').textContent='';by('posterStatus').textContent='请选择本地海报。';
