@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=art1"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>Global Font Index · 字体画廊</title><link rel="stylesheet" href="style.css?v=poster1"></head>
 <body>
 <header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button></div></header>
 <main>
-<nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#videoPanel">视频截帧</a><a href="#rightsCatalog">影视剧名库</a></nav>
+<nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#posterPanel">海报参考</a><a href="#videoPanel">视频截帧</a><a href="#rightsCatalog">影视剧名库</a></nav>
 <section class="intro"><div class="eyebrow">TYPE EXPLORER / V0.3 STUDIO</div><h1>找到属于画面的字体</h1><p>搜索、比较并编辑标题。当前收录 <strong id="catalogCount"></strong> 款字体。</p></section>
 <section class="controls" aria-label="预览设置">
 <label>标题文字<input id="sample" placeholder="留空使用各语言示例" maxlength="100"></label>
@@ -11,6 +11,35 @@
 <div class="row"><label>背景图片<input id="upload" type="file" accept="image/*"></label><button id="clear">清除背景</button><label>文字颜色<input id="color" type="color" value="#eee7d6"></label></div>
 <div class="row"><label>文字类别<select id="scriptFilter"><option value="">全部文字</option></select></label><label>风格排序<select id="mood"><option value="">默认顺序</option><option>历史</option><option>武侠</option><option>科幻</option><option>浪漫</option><option>动作</option><option>文艺</option><option>悬疑</option><option>现代</option></select></label><label>预览字距 <output id="spacingValue">0 px</output><input id="spacing" type="range" min="-2" max="12" value="0"></label></div>
 </section>
+<details id="posterPanel" class="posterPanel">
+<summary>海报字体参考</summary>
+<p>上传本地海报，框选剧名并输入对应文字。工具比较字形轮廓，推荐字体库中的替代方案。</p>
+<label>选择海报图片<input id="posterFile" type="file" accept="image/*"></label>
+<div id="posterWorkspace" hidden>
+<div class="posterWorkspace">
+<div><p class="notice">在图片上拖动框选剧名，尽量留少量边缘。</p><canvas id="posterCanvas" aria-label="海报框选区域"></canvas></div>
+<div><p class="notice">当前框选预览</p><canvas id="posterCrop" aria-label="框选预览"></canvas></div>
+</div>
+<div class="row posterBounds">
+<label>左侧 %<input id="posterX" type="number" min="0" max="99" value="12"></label>
+<label>顶部 %<input id="posterY" type="number" min="0" max="99" value="32"></label>
+<label>宽度 %<input id="posterW" type="number" min="1" max="100" value="76"></label>
+<label>高度 %<input id="posterH" type="number" min="1" max="100" value="36"></label>
+</div>
+<div class="row">
+<label>框内原文字<input id="posterTitle" maxlength="40" placeholder="输入海报上的剧名"></label>
+<label>编辑用文字（可选）<input id="posterOutput" maxlength="100" placeholder="留空使用框内文字"></label>
+</div>
+<div class="row">
+<label>文字方向<select id="posterDirection"><option value="auto">自动估计</option><option value="horizontal">横排</option><option value="vertical">竖排</option></select></label>
+<label>文字明暗<select id="posterTone"><option value="auto">自动估计</option><option value="light">浅色字</option><option value="dark">深色字</option></select></label>
+</div>
+<div class="rightsActions"><button id="posterMatch" disabled>匹配字体样式</button><button id="posterClear">清除海报</button></div>
+</div>
+<p id="posterStatus" role="status">请选择本地海报。</p><p id="posterAnalysis" class="notice"></p>
+<p class="notice">图像在浏览器内分析。字体需联网加载。复杂背景、特效字和不清晰的海报会影响匹配结果。分数仅供挑选。</p>
+<div id="posterResults"></div>
+</details>
 <details id="videoPanel" class="videoPanel">
 <summary>本地视频截帧</summary>
 <p>选择浏览器支持的视频，定位画面并截取一帧生成标题建议。视频留在本机，导出为静态 PNG。</p>
@@ -101,4 +130,4 @@
 <form id="saveProjectForm"><label>项目名称<input id="projectName" required maxlength="60"></label>
 <div class="rightsActions"><button id="saveProjectSubmit" type="submit">保存到当前浏览器</button><button id="saveProjectCancel" type="button">取消</button></div></form>
 </dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=03art1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=2"></script><script src="screen-art-direction.js?v=1"></script><script src="market.js?v=3"></script><script src="studio.js?v=2"></script></body></html>
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=1"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=03art1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=2"></script><script src="screen-art-direction.js?v=1"></script><script src="market.js?v=3"></script><script src="studio.js?v=2"></script><script src="poster-reference.js?v=1"></script></body></html>
