@@ -4,6 +4,9 @@ let saved=[];try{saved=JSON.parse(localStorage.getItem('font-favorites')||'[]');
 let filter='全部', only=false, bg='', image=null, selected=null, loadVersion=0;
 const filters=['全部','中文','英文','日文','韩文','宋体','黑体','书法','手写','衬线','无衬线','艺术'];
 const loading=new Map();
+for(const lang of [...new Set(fonts.map(f=>f.lang))]){
+ const option=document.createElement('option');option.value=lang;option.textContent=lang;$('scriptFilter').append(option);
+}
 function loadFont(f){
  if(loading.has(f.name))return loading.get(f.name);
  const promise=new Promise((resolve,reject)=>{
@@ -21,7 +24,7 @@ function render(){
  $('favorites').classList.toggle('active',only);$('filters').replaceChildren();
  filters.forEach(f=>{let b=document.createElement('button');b.textContent=f;b.className=f===filter?'active':'';b.setAttribute('aria-pressed',String(f===filter));b.onclick=()=>{filter=f;only=false;render()};$('filters').append(b)});
  const q=$('search').value, mood=$('mood').value;
- const list=fonts.filter(f=>matches(f,q,filter)&&(!only||saved.includes(f.name))).sort((a,b)=>rank(b,mood)-rank(a,mood));
+ const list=fonts.filter(f=>matches(f,q,filter)&&(!$('scriptFilter').value||f.lang===$('scriptFilter').value)&&(!only||saved.includes(f.name))).sort((a,b)=>rank(b,mood)-rank(a,mood));
  $('heading').textContent=only?'我的收藏':'字体画廊';$('total').textContent=list.length+' 款字体';
  $('sizeValue').textContent=$('size').value+' px';$('spacingValue').textContent=$('spacing').value+' px';
  if(observer)observer.disconnect();$('grid').replaceChildren();
@@ -31,7 +34,7 @@ function render(){
  const preview=document.createElement('div');preview.className='preview';preview.style.fontFamily='"'+f.name+'",serif';
  preview.style.fontSize=$('size').value+'px';preview.style.letterSpacing=$('spacing').value+'px';preview.style.color=$('color').value;
  if(bg)preview.style.backgroundImage='linear-gradient(#0004,#0004),url("'+bg+'")';
- preview.textContent=$('sample').value||samples[f.lang];
+ preview.dir='auto';preview.textContent=$('sample').value||samples[f.lang];
  const meta=document.createElement('div');meta.className='meta';
  const info=document.createElement('div'), title=document.createElement('strong'), sub=document.createElement('small');
  title.textContent=f.name;sub.textContent=f.lang+' · '+f.style+' · '+f.tags;info.append(title,sub);
@@ -41,7 +44,7 @@ function render(){
  const links=document.createElement('div');links.className='links';
  const a=document.createElement('a');a.href=f.source;a.target='_blank';a.rel='noopener';a.textContent='来源与许可';
  const edit=document.createElement('button');edit.textContent='编辑标题';edit.onclick=()=>openEditor(f);
- links.append(a,edit);card.append(preview,meta,links);$('grid').append(card);
+ links.append(a);if(f.licenseUrl){const lic=document.createElement('a');lic.href=f.licenseUrl;lic.target='_blank';lic.rel='noopener';lic.textContent='OFL 许可';links.append(lic)}links.append(edit);card.append(preview,meta,links);$('grid').append(card);
  preview.fontRecord=f;if(observer)observer.observe(preview);else loadFont(f).catch(()=>{});
  });
 }
@@ -51,6 +54,7 @@ function draw(){
  ctx.clearRect(0,0,w,h);
  if(image){const s=Math.max(w/image.width,h/image.height);ctx.drawImage(image,(w-image.width*s)/2,(h-image.height*s)/2,image.width*s,image.height*s)}
  const size=Number($('editSize').value);
+ ctx.direction=['阿拉伯文','希伯来文'].includes(selected.lang)?'rtl':'ltr';
  ctx.font=size+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
  const x=w*Number($('posX').value)/100,y=h*Number($('posY').value)/100, text=$('editText').value;
  if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
@@ -72,8 +76,8 @@ async function openEditor(f){
  $('editStatus').textContent='字体已加载。请检查文字显示效果。';$('export').disabled=false;draw();
  }catch{if(version===loadVersion)$('editStatus').textContent='字体加载失败，请检查网络后重新打开编辑器。';}
 }
-['sample','search','size','color','spacing','mood'].forEach(id=>$(id).addEventListener('input',render));
-$('favorites').onclick=()=>{only=!only;filter='全部';render()};
+['sample','search','size','color','spacing','mood','scriptFilter'].forEach(id=>$(id).addEventListener('input',render));
+$('favorites').onclick=()=>{only=!only;filter='全部';$('scriptFilter').value='';render()};
 $('upload').onchange=()=>{
  const file=$('upload').files[0];if(!file)return;
  const url=URL.createObjectURL(file), im=new Image();
@@ -88,7 +92,7 @@ $('export').onclick=()=>{
  draw();let canvas=$('canvas'),out=canvas;
  if($('transparent').checked&&image){
  out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
- const ctx=out.getContext('2d');ctx.font=Number($('editSize').value)+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const ctx=out.getContext('2d');ctx.direction=['阿拉伯文','希伯来文'].includes(selected.lang)?'rtl':'ltr';ctx.font=Number($('editSize').value)+'px "'+selected.name+'", serif';ctx.textAlign='center';ctx.textBaseline='middle';
  if('letterSpacing' in ctx)ctx.letterSpacing=$('spacing').value+'px';
  const x=1280*Number($('posX').value)/100,y=720*Number($('posY').value)/100,t=$('editText').value;
  if($('outline').checked){ctx.strokeStyle='#17191d';ctx.lineWidth=Math.max(3,Number($('editSize').value)/12);ctx.lineJoin='round';ctx.strokeText(t,x,y,1152)}
