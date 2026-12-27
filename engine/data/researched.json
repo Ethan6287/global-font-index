@@ -1,0 +1,457 @@
+[
+  {
+    "id": "researched-1",
+    "title": "Tiger King",
+    "category": "screen",
+    "edition": "cover poster",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "MPI No. 507",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-2",
+    "title": "Stranger Things",
+    "category": "screen",
+    "edition": "branding",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "ITC Benguiat",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "悬疑",
+      "恐怖"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-3",
+    "title": "Parasite",
+    "category": "screen",
+    "edition": "2019 poster",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Gotham",
+    "identification": "modified",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "悬疑"
+    ],
+    "description": "原设计包含字形定制。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-4",
+    "title": "The Last Black Man in San Francisco",
+    "category": "screen",
+    "edition": "2019 poster",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Caslon Graphique",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-5",
+    "title": "The Glass Hotel",
+    "category": "novel",
+    "edition": "2020 cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Lydian",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "文艺"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-6",
+    "title": "Young Enough",
+    "category": "album",
+    "edition": "Charly Bliss cover, title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Harbour",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "流行"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-7",
+    "title": "The Water Dancer",
+    "category": "novel",
+    "edition": "2019 cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Harbour",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "文艺"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-1"
+    ]
+  },
+  {
+    "id": "researched-8",
+    "title": "Bacurau",
+    "category": "screen",
+    "edition": "poster, main title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "ITC Grouch",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-9",
+    "title": "Body at Brighton Rock",
+    "category": "screen",
+    "edition": "poster",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Molot",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "悬疑"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-10",
+    "title": "Sideways to New Italy",
+    "category": "album",
+    "edition": "2020 cover, album title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Cloister",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "摇滚"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-11",
+    "title": "The Politician",
+    "category": "screen",
+    "edition": "series wordmark",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Roslindale",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-12",
+    "title": "Black Is King",
+    "category": "screen",
+    "edition": "2020 poster",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Adieu",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "现代"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-13",
+    "title": "Space Force",
+    "category": "screen",
+    "edition": "series logo",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Eurostile / Microgramma",
+    "identification": "uncertain",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "科幻",
+      "现代"
+    ],
+    "description": "来源作者标注识别存疑。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-14",
+    "title": "Hill, Flower, Fog",
+    "category": "album",
+    "edition": "2020 cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "P22 Aragon",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "迷幻"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-15",
+    "title": "The Mountain",
+    "category": "screen",
+    "edition": "2018 poster, main title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Arthaus",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-16",
+    "title": "Axiom’s End",
+    "category": "novel",
+    "edition": "2020 cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "ATF Poster Gothic",
+    "identification": "uncertain",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "科幻"
+    ],
+    "description": "来源作者标注识别存疑。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-2"
+    ]
+  },
+  {
+    "id": "researched-17",
+    "title": "Happier Than Ever",
+    "category": "album",
+    "edition": "2021 cover, album title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Coronet",
+    "identification": "modified",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "原设计包含字形定制。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-18",
+    "title": "Mrs America",
+    "category": "screen",
+    "edition": "series wordmark",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Benguiat Caslon",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "历史",
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-19",
+    "title": "Dancing With the Devil… The Art of Starting Over",
+    "category": "album",
+    "edition": "2021 cover, album title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "MADE Mirage",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "流行"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-20",
+    "title": "Lovecraft Country",
+    "category": "screen",
+    "edition": "series title",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "ITC Serif Gothic",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "恐怖",
+      "悬疑"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-21",
+    "title": "Wild Mountain Thyme",
+    "category": "screen",
+    "edition": "2020 poster",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "ITC Clearface",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "浪漫"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-22",
+    "title": "Uncle Frank",
+    "category": "screen",
+    "edition": "2020 poster, corrected identification",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Verona",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "复古"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-23",
+    "title": "The Four Winds",
+    "category": "novel",
+    "edition": "2021 cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Peignot",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "历史"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-24",
+    "title": "The Slow Rush",
+    "category": "album",
+    "edition": "cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Microgramma",
+    "identification": "reported",
+    "evidenceScope": "title_in_source_example",
+    "tags": [
+      "迷幻",
+      "科幻"
+    ],
+    "description": "来源给出的字体识别，具体视觉版本见出处。",
+    "sources": [
+      "https://www.typewolf.com/blog/fonts-in-popular-culture-identified-vol-3"
+    ]
+  },
+  {
+    "id": "researched-25",
+    "title": "Devil House",
+    "category": "novel",
+    "edition": "January 2022 cover",
+    "language": "英文",
+    "languageBasis": "source_example",
+    "typeface": "Ars Nova",
+    "identification": "foundry_reported",
+    "evidenceScope": "cover_in_foundry_portfolio",
+    "tags": [
+      "悬疑"
+    ],
+    "description": "字厂作品集记录的用字。",
+    "sources": [
+      "https://pintassilgoprints.com/fonts-in-use/ars-nova-devil-house/"
+    ]
+  }
+]
