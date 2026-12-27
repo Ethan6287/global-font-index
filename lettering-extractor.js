@@ -128,7 +128,7 @@
     const input=prepare();if(!input)return;
     const version=++revision;$('run').disabled=true;status('正在分离字标…');
     try{
-      worker=new Worker('segment-worker.js?v=2');
+      worker=new Worker('segment-worker.js?v=3');
       worker.onmessage=e=>completed(e.data,version);
       worker.onerror=()=>{
         if(worker){worker.terminate();worker=null}

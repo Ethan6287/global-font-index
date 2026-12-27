@@ -23,11 +23,14 @@
       if(seeds[p]===3)border.push(p);
     }
     if(!fg.length||(!bg.length&&!border.length))throw Error('请标记前景和背景。');
-    const fp=palette(data,fg);
+    const explicitBackground=palette(data,bg),foregroundSamples=palette(data,fg);
+    // A brush crossing a thin stroke may sample the background on either side.
+    const cleanForeground=foregroundSamples.filter(color=>explicitBackground.every(background=>colorDistance(color,background)>.008));
+    const fp=cleanForeground.length?cleanForeground:foregroundSamples;
     // A cropped title can touch the frame. Exclude similar colors
     // from the automatic background samples and keep the border editable.
     const edgePalette=palette(data,border).filter(color=>fp.every(ink=>colorDistance(color,ink)>.018));
-    const bp=[...palette(data,bg),...edgePalette];
+    const bp=[...explicitBackground,...edgePalette];
     if(!bp.length)throw Error('请用背景笔刷标出一处背景。');
     const maxEdges=2*(2*n+(w-1)*h+w*(h-1))+16;
     const head=new Int32Array(size);head.fill(-1);
