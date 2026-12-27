@@ -15,14 +15,20 @@
       .map(v=>[v[0]/v[3],v[1]/v[3],v[2]/v[3]]);
   }
   function segment({data,width:w,height:h,seeds,tolerance=22,smooth=45}) {
-    const n=w*h, source=n, sink=n+1, size=n+2, fg=[],bg=[], rgb=new Array(3);
+    const n=w*h, source=n, sink=n+1, size=n+2, fg=[],bg=[],border=[];
     if(data.length!==n*4||seeds.length!==n)throw Error('图像数据无效');
     for(let p=0;p<n;p++) {
       if(seeds[p]===1)fg.push(p);
-      if(seeds[p]===2||seeds[p]===3)bg.push(p);
+      if(seeds[p]===2)bg.push(p);
+      if(seeds[p]===3)border.push(p);
     }
-    if(!fg.length||!bg.length)throw Error('请标记前景和背景。');
-    const fp=palette(data,fg),bp=palette(data,bg);
+    if(!fg.length||(!bg.length&&!border.length))throw Error('请标记前景和背景。');
+    const fp=palette(data,fg);
+    // A cropped title can touch the frame. Exclude similar colors
+    // from the automatic background samples and keep the border editable.
+    const edgePalette=palette(data,border).filter(color=>fp.every(ink=>colorDistance(color,ink)>.018));
+    const bp=[...palette(data,bg),...edgePalette];
+    if(!bp.length)throw Error('请用背景笔刷标出一处背景。');
     const maxEdges=2*(2*n+(w-1)*h+w*(h-1))+16;
     const head=new Int32Array(size);head.fill(-1);
     const to=new Int32Array(maxEdges),next=new Int32Array(maxEdges),cap=new Float32Array(maxEdges);
@@ -48,7 +54,7 @@
     for(let p=0;p<n;p++){
       let a,b;
       if(seeds[p]===1){a=1000;b=0}
-      else if(seeds[p]===2||seeds[p]===3){a=0;b=1000}
+      else if(seeds[p]===2){a=0;b=1000}
       else{
         const df=dist(p,fp),db=dist(p,bp),scale=tol*tol;
         a=Math.min(12,db/scale);b=Math.min(12,df/scale);

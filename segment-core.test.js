@@ -15,4 +15,13 @@ for(const [w,h] of [[10,10],[100,100],[300,300],[680,500]]){
   const f=fixture(w,h);assert.deepEqual(segment(f),f.expected);
 }
 assert.throws(()=>segment({...fixture(10,10),seeds:new Uint8Array(100)}));
+const touching=fixture(50,30);
+for(let y=0;y<touching.height;y++)for(let x=0;x<touching.width;x++){
+  const point=y*touching.width+x,foreground=x<12||x>18&&x<30&&y>8&&y<20;
+  touching.data.set(foreground?[214,174,85,255]:[13,10,12,255],4*point);
+  touching.expected[point]=foreground?255:0;
+  if(touching.seeds[point]===1)touching.seeds[point]=0;
+}
+touching.seeds[15*50+5]=1;
+assert.deepEqual(segment(touching),touching.expected);
 console.log('字标分离测试通过');

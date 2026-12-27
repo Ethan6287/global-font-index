@@ -1,4 +1,4 @@
-importScripts('segment-core.js');
+importScripts('segment-core.js?v=2');
 self.onmessage=e=>{
   try{
     const mask=LetteringSegment.segment(e.data);

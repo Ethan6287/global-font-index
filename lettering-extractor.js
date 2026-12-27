@@ -128,7 +128,7 @@
     const input=prepare();if(!input)return;
     const version=++revision;$('run').disabled=true;status('正在分离字标…');
     try{
-      worker=new Worker('segment-worker.js?v=1');
+      worker=new Worker('segment-worker.js?v=2');
       worker.onmessage=e=>completed(e.data,version);
       worker.onerror=()=>{
         if(worker){worker.terminate();worker=null}
@@ -159,12 +159,9 @@
     g.putImageData(im,0,0);
     let out=c;
     if(feather){out=canvas(mw,mh);const f=out.getContext('2d');f.filter='blur('+feather+'px)';f.drawImage(c,0,0)}
-    const og=out.getContext('2d');
-    for(const m of edits)stroke(og,m,m.kind==='erase'?'rgba(0,0,0,1)':'white',m.width);
     if(edits.length){
       // Erase and restore are alpha operations so the original pixels remain intact.
-      out=canvas(mw,mh);const eg=out.getContext('2d');eg.drawImage(c,0,0);
-      if(feather){eg.clearRect(0,0,mw,mh);eg.filter='blur('+feather+'px)';eg.drawImage(c,0,0);eg.filter='none'}
+      const edited=canvas(mw,mh),eg=edited.getContext('2d');eg.drawImage(out,0,0);out=edited;
       for(const m of edits){eg.globalCompositeOperation=m.kind==='erase'?'destination-out':'source-over';stroke(eg,m,'white',m.width)}
       eg.globalCompositeOperation='source-over';
     }
