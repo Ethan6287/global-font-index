@@ -3,7 +3,7 @@
   const side=96, defaultRefs='繁花永国青舞泉飞石山春秋月江想海';
   const output=by('glyphOutput'), details=by('glyphDetails');
   const optionFonts=new Map(FontCatalog.fonts.map(font=>[font.name,font]));
-  let request=0,activeWorker,result=null;
+  let request=0,activeWorker,result=null,styleResult=null;
   function canvas(width=side,height=side){
     const node=document.createElement('canvas');
     node.width=width;node.height=height;return node;
@@ -34,13 +34,44 @@
   function clear(){
     request++;
     if(activeWorker)activeWorker.terminate();
-    activeWorker=null;result=null;output.hidden=true;details.replaceChildren();
-    by('glyphRun').disabled=false;by('glyphDownload').disabled=true;
+    activeWorker=null;result=null;styleResult=null;output.hidden=true;details.replaceChildren();
+    by('glyphRun').disabled=false;by('glyphDownload').disabled=true;by('glyphEdit').hidden=true;
+  }
+  const styleChoice=by('glyphStyle');
+  for(const style of Object.values(TitleStyles.styles)){
+    styleChoice.add(new Option('《'+style.reference+'》灵感 · '+style.label,style.id));
   }
   function syncMode(){
-    const useImages=by('glyphMode').value==='samples';
-    by('glyphFontFields').hidden=useImages;
-    by('glyphSamplesFields').hidden=!useImages;
+    const mode=by('glyphMode').value;
+    by('glyphFontFields').hidden=mode!=='font';
+    by('glyphSamplesFields').hidden=mode!=='samples';
+    by('glyphStyleFields').hidden=mode!=='style';
+    by('glyphRun').textContent=mode==='style'?'生成标题':'生成字形候选';
+    if(mode==='style')updateStyleInfo();
+    status(mode==='samples'?'导入单字 PNG 后生成字形候选。':'输入你的标题后生成。');
+  }
+  function updateStyleInfo(){
+    const style=TitleStyles.styles[styleChoice.value];
+    by('glyphStyleInfo').textContent=style.description+' 原创风格方案。';
+  }
+  function drawStyle(){
+    const {style,text}=styleResult;
+    output.width=style.direction==='vertical'?320:960;
+    output.height=style.direction==='vertical'?720:250;
+    TitleStyles.paintSample(output,{...styleResult,color:by('glyphColor').value});
+    output.hidden=false;by('glyphDownload').disabled=false;by('glyphEdit').hidden=false;
+    status('已生成「'+text+'」 · '+style.label+' · 基础字体 '+styleResult.font.name+'。');
+  }
+  async function applyWorkStyle(text,version){
+    const style=TitleStyles.styles[styleChoice.value];
+    const board=coverBoards[style.board];
+    const font=TitleStyles.chooseFont(style,board.fonts,text,FontCatalog);
+    if(!font)throw Error('此风格的基础字体未完整覆盖「'+text+'」。请换用能覆盖标题的字体或调整文字。');
+    const weight=fontWeightFor(font,style.weight);
+    await loadFace(font,text,weight);
+    if(version!==request)return;
+    styleResult={style,font,text,weight};drawStyle();
+    by('glyphRun').disabled=false;
   }
   function addSample(){
     if(by('glyphSamples').childElementCount>=4)return;
@@ -57,9 +88,19 @@
   for(let i=0;i<2;i++)addSample();
   updateFontOptions();syncMode();
   by('glyphMode').onchange=()=>{clear();syncMode();};
+  styleChoice.onchange=()=>{clear();updateStyleInfo();by('glyphColor').value=TitleStyles.styles[styleChoice.value].color;};
+  by('glyphTitle').addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.isComposing&&!by('glyphRun').disabled)by('glyphRun').click();
+  });
+  by('glyphEdit').onclick=()=>{
+    if(!styleResult)return;
+    const {style,font,text,weight}=styleResult;
+    openEditor(font,{text,weight,titleStyle:style.id,color:by('glyphColor').value,direction:style.direction,
+      tracking:style.tracking,size:124,resolution:coverBoards[style.board].resolution,transparent:true});
+  };
   for(const id of ['glyphTitle','glyphFont','glyphReference'])by(id).addEventListener('input',clear);
   by('glyphFont').addEventListener('focus',()=>updateFontOptions(by('glyphFont').value));
-  by('glyphColor').oninput=()=>{if(result)draw(result);};
+  by('glyphColor').oninput=()=>{if(styleResult)drawStyle();else if(result)draw(result);};
 
   function alphaOf(ctx,width,height){
     const pixels=ctx.getImageData(0,0,width,height).data;
@@ -74,9 +115,9 @@
     if(x1<0)throw new Error('参考样本没有可见笔画。');
     return {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
   }
-  async function loadFace(font,text){
-    await loadFont(font);
-    const faces=await document.fonts.load('400 72px "'+font.name+'"',text);
+  async function loadFace(font,text,weight=400){
+    await loadFont(font,weight);
+    const faces=await document.fonts.load(weight+' 72px "'+font.name+'"',text);
     if(!faces.length)throw new Error('无法加载 '+font.name+'，请检查网络。');
   }
   function renderGlyph(font,character){
@@ -158,7 +199,15 @@
   }
   by('glyphRun').onclick=async()=>{
     clear();const version=request;
-    const chars=Array.from(by('glyphTitle').value.trim()),fromImages=by('glyphMode').value==='samples';
+    const text=by('glyphTitle').value.trim(),chars=Array.from(text);
+    const mode=by('glyphMode').value,fromImages=mode==='samples';
+    if(mode==='style'){
+      if(!text||chars.length>60){status('请输入 1–60 个字符作为标题。');return;}
+      by('glyphRun').disabled=true;status('正在加载标题字体…');
+      try{await applyWorkStyle(text,version);}
+      catch(error){if(version===request){status(error.message);by('glyphRun').disabled=false;}}
+      return;
+    }
     if(!chars.length||chars.length>24||chars.some(char=>/\s/u.test(char))){
       status('请输入 1–24 个连续文字，去掉空白。');return;
     }
@@ -222,14 +271,25 @@
     }
   };
   by('glyphDownload').onclick=()=>{
-    if(!result)return;
+    if(!result&&!styleResult)return;
     output.toBlob(blob=>{
       if(!blob)return;
       const url=URL.createObjectURL(blob),link=document.createElement('a');
-      link.href=url;link.download='glyph-candidates.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      link.href=url;link.download=styleResult?'styled-title.png':'glyph-candidates.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     },'image/png');
   };
+  function useStyle(id,text){
+    const style=TitleStyles.styles[id];
+    if(!style)return;
+    clear();by('glyphMode').value='style';styleChoice.value=id;syncMode();
+    by('glyphTitle').value=text||by('matchTitle').value.trim()||style.example;
+    by('glyphColor').value=style.color;
+    by('glyphInference').scrollIntoView({block:'start'});
+    by('glyphTitle').focus({preventScroll:true});
+    by('glyphRun').click();
+  }
   window.GlyphWorkbench={
+    useStyle,
     useFont(font,text){
       clear();by('glyphMode').value='font';syncMode();updateFontOptions(font.name);
       if(text)by('glyphTitle').value=Array.from(text).slice(0,24).join('');
@@ -237,4 +297,10 @@
       status('已选 '+font.name+'。输入标题后生成。');
     },
   };
+  function openLinkedStyle(){
+    const id=location.hash.slice('#style-'.length);
+    if(location.hash.startsWith('#style-')&&TitleStyles.styles[id])useStyle(id);
+  }
+  window.addEventListener('hashchange',openLinkedStyle);
+  openLinkedStyle();
 })();

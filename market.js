@@ -95,6 +95,9 @@
   if(saved?.version)body.append(el("p","海报版本 · "+saved.version,"rightsAlt"));
   if(saved?.source){try{const u=new URL(saved.source);if(["https:","http:"].includes(u.protocol))body.append(link("本机记录的海报来源",u.href))}catch{}}
   const actions=el("div",undefined,"rightsActions");
+  if(r.title==="繁花"){
+   actions.append(action("用《繁花》风格做标题",()=>GlyphWorkbench.useStyle("blossoms-gold")));
+  }
   const proposal={text:saved?.posterTitle||r.title,color:art.colors[0],x:50,y:50,weight:art.weight,tracking:art.tracking,direction:art.direction};
   if(font)actions.append(action(saved?"编辑本机方案":"编辑排版示意",()=>openEditor(font,proposal)));
   if(font)actions.append(action("用该字体推导新字",()=>GlyphWorkbench.useFont(font)));

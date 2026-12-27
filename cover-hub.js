@@ -85,12 +85,12 @@
         source.href = font.licenseUrl || font.source;
         source.target = '_blank';
         source.rel = 'noopener noreferrer';
-        const edit = make('button', '编辑样张');
+        const edit = make('button', '用此字体做标题');
         edit.type = 'button';
-        edit.onclick = () => openEditor(font, {text, color: '#f5e4c3', size: 96, resolution: board.resolution, transparent: true});
+        edit.onclick = () => openEditor(font, {text: by('matchTitle').value.trim() || text, color: '#f5e4c3', size: 96, resolution: board.resolution, transparent: true});
         const derive=make('button','推导新字');
         derive.type='button';
-        derive.onclick=()=>GlyphWorkbench.useFont(font);
+        derive.onclick=()=>GlyphWorkbench.useFont(font, by('matchTitle').value.trim() || undefined);
         info.append(make('strong', font.name), make('p', font.lang + ' · ' + font.style, 'notice'), source, edit, derive);
         card.append(sample, info);
         grid.append(card);
@@ -115,7 +115,30 @@
       list.append(caseCard);
     }
     examples.append(list);
-    panel.append(title, description, action, filters, count, grid, more, examples);
+    panel.append(title, description, action);
+    for (const item of board.cases.filter(item => item.style)) {
+      const style = TitleStyles.styles[item.style];
+      const card = make('article', null, 'coverWorkStyle');
+      const canvas = make('canvas');
+      canvas.width = 410;
+      canvas.height = 166;
+      canvas.style.background = style.background;
+      canvas.setAttribute('aria-label', style.example + '样张');
+      const font = TitleStyles.chooseFont(style, board.fonts, style.example, FontCatalog);
+      if (font) previewWorkStyle(canvas, style, font, style.example, fontWeightFor(font, style.weight));
+      const details = make('div');
+      const generate = make('button', '用《' + item.title + '》风格做标题', 'coverAction');
+      const match = make('button', '匹配到我的画面');
+      generate.type = match.type = 'button';
+      generate.onclick = () => GlyphWorkbench.useStyle(style.id);
+      match.onclick = () => selectMatchWork(style);
+      const actions = make('div', null, 'rightsActions');
+      actions.append(generate, match);
+      details.append(make('h4', item.title + ' · ' + style.label), make('p', style.description), actions);
+      card.append(canvas, details);
+      panel.append(card);
+    }
+    panel.append(filters, count, grid, more, examples);
     if (key === 'screen') {
       const library = make('a', '浏览完整影视剧名目录', 'coverFullLibrary');
       library.href = '#rightsCatalog';

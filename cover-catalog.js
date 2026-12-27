@@ -20,7 +20,7 @@
          kind:'设计者访谈', note:'包装以创作日期组织版面，用重复、留白和标记形成视觉节奏。', url:'https://shop.mu-mo.net/st/special/ryuichisakamoto_12/inthebrain/03.html'},
         {title:'Unknown Pleasures', credit:'Joy Division · 1979', locale:'英国',
          kind:'无正面字标', note:'原版正面以脉冲图形为视觉主体，封面正面没有专辑名。', url:'https://live.grammy.com/news/iconic-album-covers/'},
-        {title:'Blue Note 爵士封面', credit:'Reid Miles · 厂牌设计案例', locale:'美国',
+        {title:'Blue Note 爵士封面', style:'blue-note-block', credit:'Reid Miles · 厂牌设计案例', locale:'美国',
          kind:'设计研究', note:'研究记录了粗重无衬线、窄体 Helvetica 和强烈字号层级等厂牌做法。具体唱片和版本需再核对。', url:'https://thesis.ncad.ie/T2204_The%20graphic%20design%20of%20Blue%20Note%20Records_NC00179841.pdf#page=32'},
         {title:'Please', credit:'Pet Shop Boys · 1986', locale:'英国',
          kind:'设计者访谈', note:'Mark Farrow 讲述了首张专辑起步时的视觉方向和长期合作。', url:'https://www.wallpaper.com/art/music/pet-shop-boys-mark-farrow-interview'},
@@ -43,7 +43,7 @@
       cases: [
         {title:'Dune', credit:'Frank Herbert · Berkley 1984 电影联动版', locale:'美国',
          kind:'用字资料', note:'该版本使用联动电影视觉识别，排版资料将标题识别为宽字距 Albertus 大写字。', url:'https://news.abstractfonts.com/fontsinuse/dune-by-frank-herbert-berkley-1984-'},
-        {title:'一日三秋', credit:'刘震云 · 三联书籍设计资料所示版本', locale:'中国',
+        {title:'一日三秋', style:'novel-brush', credit:'刘震云 · 三联书籍设计资料所示版本', locale:'中国',
          kind:'版本设计资料', note:'该版样本的封面使用竖排书写式书名。具体字体或题字作者待核实。', url:'https://www.jointpublishing.com/wp-content/uploads/2024/10/9789620453663-contentstext.pdf#page=15'},
         {title:'Penguin Modern Classics', credit:'企鹅现代经典 · 系列装帧', locale:'英国',
          kind:'出版社资料', note:'出版社记录了不同年代的书封排版，部分版本由 Joanna 换为 Helvetica。具体小说按版次核对。', url:'https://www.penguin.co.uk/discover/articles/penguin-modern-classics-design'},
@@ -67,7 +67,7 @@
         'Noto Kufi Arabic', 'Aref Ruqaa', 'Monomakh', 'Chakra Petch', 'Kripa', 'Baloo Da 2',
       ],
       cases: [
-        {title:'繁花', credit:'中文电视剧 · 2023', locale:'中国',
+        {title:'繁花', style:'blossoms-gold', credit:'中文电视剧 · 2023', locale:'中国',
          kind:'定制字标资料', note:'字标采用几何装饰处理。剧集字幕中的用字需与海报字标分别记录。', url:'https://www.51design.com/creative-news/700.html'},
         {title:'Stranger Things', credit:'英文电视剧 · 2016', locale:'美国',
          kind:'片头设计资料', note:'制作团队展示了片头的字标、动效和设计过程。', url:'https://imaginaryforces.com/work/stranger-things/'},

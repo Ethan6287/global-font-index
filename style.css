@@ -168,3 +168,12 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .glyphDetails{display:flex;flex-wrap:wrap;gap:8px}
 .glyphDetails span{padding:6px 9px;border:1px solid #55514a;border-radius:8px;font-size:13px}
 .glyphDetails .needsReview{border-color:#b18a55;color:#f0d6aa}
+
+#matchWorkField {margin-top: 12px}
+#matchWorkField[hidden], #glyphStyleFields[hidden], #glyphFontFields[hidden], #glyphEdit[hidden], #editStyleInfo[hidden] {display: none}
+.coverWorkStyle {display: grid; grid-template-columns: minmax(160px, 1fr) minmax(230px, 2fr); gap: 18px; align-items: center; margin: 16px 0; padding: 14px; border: 1px solid #5e5141; border-radius: 12px}
+.coverWorkStyle canvas {display: block; width: 100%; height: auto; max-height: 185px; object-fit: contain; border-radius: 8px}
+.coverWorkStyle h4 {margin: 0}
+.coverWorkStyle p {margin: 7px 0}
+.suggestionStage .suggestionInk {position: absolute; width: min(96%, 450px); height: auto; transform: translate(-50%, -50%); pointer-events: none}
+@media(max-width: 640px){.coverWorkStyle {grid-template-columns: 1fr}}
