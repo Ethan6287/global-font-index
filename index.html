@@ -1,10 +1,57 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向创作者的多文字字体搜索与标题预览工具"><title>全球字体索引 · Global Font Index</title><link rel="stylesheet" href="style.css?v=ink2"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="全球字体索引支持音乐专辑封面、小说书封和影视剧名字体精选，导入图片或视频即可匹配可编辑标题，亦可使用参考字体推导新字。"><title>全球字体索引 · Global Font Index</title><link rel="stylesheet" href="style.css?v=covers1"></head>
 <body>
 <header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button><button id="stylesOpen">常用样式</button><button id="prefsOpen">推荐偏好</button><button id="researchOpen">研究资料</button><button id="transferOpen">工作区备份</button></div></header>
 <main>
-<nav class="studioNav" aria-label="工具导航"><a href="#gallery">字体画廊</a><a href="#posterPanel">海报参考</a><a href="#videoPanel">视频截帧</a><a href="#rightsCatalog">影视剧名库</a><a href="#calligraphy">碑帖书法</a></nav>
-<section class="intro"><div class="eyebrow">TYPE EXPLORER / V0.4 CREATOR STUDIO</div><h1>找到属于画面的字体</h1><p>搜索、比较并编辑标题。当前收录 <strong id="catalogCount"></strong> 款字体。</p></section>
+<nav class="studioNav" aria-label="工具导航"><a href="#autoMatch">AI 自动匹配</a><a href="#album-covers">音乐专辑封面</a><a href="#novel-covers">小说封面</a><a href="#screen-titles">影视剧名</a><a href="#glyphInference">推导新字</a><a href="#gallery">字体画廊</a><a href="#calligraphy">碑帖书法</a></nav>
+<section class="intro"><h1>给画面配上合适的标题</h1><p>导入图片或视频，按专辑、小说和影视用途匹配字体，挑选方案后继续编辑。字体画廊收录 <strong id="catalogCount"></strong> 款字体。</p></section>
+<section id="autoMatch" class="recommendPanel matchEntry" aria-labelledby="matchHeading">
+<h2 id="matchHeading">AI 自动匹配</h2>
+<div class="matchFields">
+<label>创作场景<select id="matchDomain"><option value="album">音乐专辑封面</option><option value="novel">小说封面</option><option value="screen" selected>影视剧名</option><option value="">全部字体</option></select></label>
+<label>标题文字<input id="matchTitle" maxlength="100" placeholder="例如 匠心手作。留空可预览示例"></label>
+<label>偏好风格<select id="matchMood"><option value="">自动分析</option><option>历史</option><option>武侠</option><option>科幻</option><option>浪漫</option><option>动作</option><option>文艺</option><option>悬疑</option><option>现代</option></select></label>
+</div>
+<label class="matchMedia">导入图片或视频<input id="matchFile" type="file" accept="image/*,video/*"></label>
+<p id="matchFileStatus" class="notice" role="status">图片和视频在当前浏览器处理。视频会自动挑选代表画面。</p>
+<div class="aiOptions">
+<label class="autoAiLabel"><input type="checkbox" id="autoAi" checked> 导入后自动识别画面风格</label>
+<p class="notice">模型首次运行会下载文件。画面会在本机分析，初始排版可先预览。</p>
+<div class="rightsActions"><button id="aiAnalyze" type="button" disabled>运行 AI 识别</button><button id="aiCancel" type="button" hidden>取消识别</button></div>
+<p id="aiStatus" role="status"></p>
+</div>
+<div class="rightsActions"><button id="recommend" type="button" disabled>匹配标题方案</button><button id="recommendAgain" type="button" hidden>换一组方案</button><button id="dismissRecommend" type="button" hidden>收起方案</button></div>
+<p id="matchStatus" role="status">请选择图片或视频。</p>
+<div id="suggestions"></div>
+</section>
+<section id="coverLibrary" class="coverLibrary" aria-labelledby="coverHeading">
+<h2 id="coverHeading">三类标题字体精选</h2>
+<p>各板块精选字体独立分配。作品案例标注设计来源或版次，字体样张使用独立的示例标题。</p>
+<div class="coverTabs" role="group" aria-label="字体板块"><button type="button" data-cover="album" aria-pressed="false">音乐专辑封面</button><button type="button" data-cover="novel" aria-pressed="false">小说封面</button><button type="button" data-cover="screen" aria-pressed="true">影视剧名</button></div>
+<div id="coverBoards"></div>
+</section>
+<section id="glyphInference" class="coverLibrary" aria-labelledby="glyphHeading">
+<h2 id="glyphHeading">推导新字 <small>实验版</small></h2>
+<p>选择喜欢的字体，或导入从字标工作台提取的单字 PNG。工具保留字体已有的字，并为缺字生成轮廓候选。</p>
+<div class="matchFields">
+<label>参考来源<select id="glyphMode"><option value="font">选择字体</option><option value="samples">导入单字 PNG</option></select></label>
+<label>新标题<input id="glyphTitle" maxlength="28" value="匠心手作"></label>
+<label>文字颜色<input id="glyphColor" type="color" value="#f4d79e"></label>
+</div>
+<div id="glyphFontFields" class="coverFilters">
+<label>喜欢的字体<select id="glyphFont"></select></label>
+<label>已知参考字（可选）<input id="glyphReference" maxlength="16" placeholder="留空自动选择常用参考字"></label>
+</div>
+<div id="glyphSamplesFields" hidden>
+<p class="notice">每张图片放一个字，保留相同像素比例，透明背景。建议准备来自同一字标风格的样本。</p>
+<div id="glyphSamples"></div><button id="glyphAdd" type="button">增加一个参考字</button>
+<a href="lettering-extractor.html?v=3">打开字标提取工作台</a>
+</div>
+<div class="rightsActions"><button id="glyphRun" type="button" class="coverAction">生成字形候选</button><button id="glyphDownload" type="button" disabled>导出透明 PNG</button></div>
+<p id="glyphStatus" class="notice" role="status">输入新标题，选择参考字体或上传单字。</p>
+<canvas id="glyphOutput" width="384" height="96" aria-label="新字预览" hidden></canvas>
+<div id="glyphDetails" class="glyphDetails"></div>
+</section>
 <div class="quickStart"><strong>快速开始</strong><a href="#posterPanel">从海报找字体</a><a href="lettering-extractor.html">独立字标工作台</a><a href="#videoPanel">从视频截帧</a><a href="#rightsCatalog">查影视剧名</a><a href="#calligraphy">浏览中文碑帖</a></div>
 <section class="controls" aria-label="预览设置">
 <label>标题文字<input id="sample" placeholder="留空使用各语言示例" maxlength="100"></label>
@@ -73,18 +120,6 @@
 <button id="captureFrame" disabled>截取画面并生成方案</button></div>
 <p id="videoStatus" role="status">选择本地视频后，可定位画面并截取一帧。</p>
 </details>
-<section class="recommendPanel" aria-label="图片辅助推荐">
-<div class="eyebrow">IMAGE MATCH / 02</div>
-<h2>图片辅助推荐</h2>
-<p>选择图片或截取视频画面后，根据画面色彩、亮度和留白推荐标题方案。</p>
-<div class="aiOptions"><button id="aiAnalyze" disabled>下载模型并识别画面</button><button id="aiCancel" hidden>取消识别</button>
-<p class="notice">可选 AI 识别会从外部下载模型文件，在浏览器本机分析画面。图片不会发送给模型服务。首次下载可能较大。</p>
-<p id="aiStatus" role="status">请先选择图片或截取视频画面。</p></div>
-<button id="recommend" disabled>生成 6 个标题方案</button>
-<button id="recommendAgain" hidden>换一组方案</button><button id="dismissRecommend" hidden>收起方案</button>
-<p id="matchStatus" role="status">请先选择背景图片或截取视频画面。</p>
-<div id="suggestions"></div>
-</section>
 
 <section id="calligraphy" class="callSection" aria-labelledby="callTitle">
 <div class="eyebrow">CHINESE CALLIGRAPHY / V0.4</div>
@@ -126,7 +161,7 @@
 <p id="compareHint" class="notice" role="status">尚未选择字体。</p>
 </section>
 <section id="rightsCatalog" class="rightsPanel" aria-label="中英文影视剧名灵感库">
-<div class="eyebrow">SCREEN TITLE LIBRARY / 4000</div>
+<p><a href="#screen-titles">浏览可直接使用的影视精选字体</a></p>
 <h2>中英文影视剧名字体灵感库</h2>
 <p>收录 4,000 部电影与剧集资料。原版字标、片头字体资料和排版示意分别标注。可查看出处，或用自己的海报在本机匹配近似字体。</p><p id="rightsEvidenceCount" class="notice"></p>
 <p class="notice">作品资料主要来自 Wikidata。部分中文地区剧集的原始语言待核实。目录顺序结合精选作品与资料链接数量，官方排名需另行核对或导入。查看 <a href="https://www.imdb.com/chart/top/" target="_blank" rel="noopener">IMDb 电影榜</a> · <a href="https://www.imdb.com/chart/toptv/" target="_blank" rel="noopener">IMDb 剧集榜</a> · <a href="https://movie.douban.com/top250" target="_blank" rel="noopener">豆瓣电影 Top 250</a>。</p>
@@ -159,7 +194,7 @@
 <div class="row"><label>水平位置<input id="posX" type="range" min="5" max="95" value="50"></label><label>垂直位置<input id="posY" type="range" min="5" max="95" value="50"></label><label>文字颜色<input id="editColor" type="color" value="#eee7d6"></label></div>
 <div class="row"><label>字重<select id="editWeight"></select></label><label>排版方向<select id="editDirection"><option value="horizontal">横排</option><option value="vertical">竖排</option></select></label></div>
 <p class="notice">竖排按字符居中排列，复杂标点与文字塑形需人工检查。</p>
-<div class="row"><label>编辑字距<input id="editSpacing" type="range" min="-2" max="12" value="0"></label><label>导出尺寸<select id="exportResolution"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option></select></label></div>
+<div class="row"><label>编辑字距<input id="editSpacing" type="range" min="-2" max="12" value="0"></label><label>导出尺寸<select id="exportResolution"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option><option value="3000x3000">3000 × 3000 · 专辑</option><option value="1600x2400">1600 × 2400 · 书封</option></select></label></div>
 <div class="row"><label><input id="outline" type="checkbox"> 添加深色描边</label><label><input id="transparent" type="checkbox" checked> 导出透明背景</label></div>
 <p id="editStatus" role="status"></p><div class="rightsActions"><button id="export">导出 PNG</button><button id="saveProject" type="button">保存项目草稿</button><button id="saveStyle" type="button">保存常用样式</button></div></dialog>
 <dialog id="rightsDialog" aria-labelledby="rightsDialogTitle">
@@ -239,5 +274,4 @@
 <p class="notice">请核实权利人及具体授权范围。草稿不会自动发送。</p>
 <label>询问内容<textarea id="licenseText" rows="12"></textarea></label>
 <div class="rightsActions"><button id="licenseDownload">下载草稿</button></div></dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=3"></script><script src="font-weights.js?v=1"></script><script src="app.js?v=scene1"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="screen-original-evidence.js?v=1"></script><script src="screen-poster-matches.js?v=ink2"></script><script src="screen-ink-store.js?v=1"></script><script src="market.js?v=ink2"></script><script src="studio.js?v=3"></script><script src="poster-reference.js?v=ink1"></script><script src="poster-ink.js?v=2"></script><script src="creator-ai.js?v=1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script></body></html>
-
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=covers1"></script><script src="font-weights.js?v=1"></script><script src="cover-catalog.js?v=1"></script><script src="app.js?v=covers1"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="screen-original-evidence.js?v=1"></script><script src="screen-poster-matches.js?v=ink2"></script><script src="screen-ink-store.js?v=1"></script><script src="market.js?v=covers1"></script><script src="cover-hub.js?v=1"></script><script src="glyph-workbench.js?v=1"></script><script src="studio.js?v=covers1"></script><script src="poster-reference.js?v=ink1"></script><script src="poster-ink.js?v=2"></script><script src="creator-ai.js?v=covers1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script></body></html>

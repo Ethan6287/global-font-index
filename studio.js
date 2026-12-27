@@ -5,19 +5,95 @@
 
  // Local video frame selection
  const video=by('videoPreview');
- let videoUrl='',videoVersion=0;
+ let videoUrl='',videoVersion=0,frameRequest=0;
  function clearVideo(){
-  videoVersion++;video.pause();video.removeAttribute('src');video.load();
+  videoVersion++;frameRequest++;video.pause();video.removeAttribute('src');video.load();
   if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl='';
   by('videoFile').value='';by('videoStage').hidden=true;by('captureFrame').disabled=true;
   by('videoStatus').textContent='选择本地视频后，可定位画面并截取一帧。';
  }
- by('videoFile').onchange=()=>{
-  const file=by('videoFile').files[0];if(!file)return;
-  videoVersion++;video.pause();if(videoUrl)URL.revokeObjectURL(videoUrl);
+ function loadVideo(file){
+  if(!file)return;
+  const version=++videoVersion,request=++frameRequest;
+  backgroundVersion++;
+  video.pause();if(videoUrl)URL.revokeObjectURL(videoUrl);
   videoUrl=URL.createObjectURL(file);by('videoStage').hidden=false;
   by('captureFrame').disabled=true;by('videoStatus').textContent='正在读取视频…';
   video.src=videoUrl;video.load();
+  by('matchFileStatus').textContent='正在检查视频的代表画面…';
+  selectRepresentative(videoUrl,version,request);
+ }
+ by('videoFile').onchange=()=>loadVideo(by('videoFile').files[0]);
+
+ function waitEvent(target,name,start){
+  return new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>finish(false),6500);
+   function success(){finish(true)}
+   function error(){finish(false)}
+   function finish(ok){
+    clearTimeout(timeout);
+    target.removeEventListener(name,success);target.removeEventListener('error',error);
+    if(ok)resolve();else reject(new Error('无法读取视频画面'));
+   }
+   target.addEventListener(name,success,{once:true});
+   target.addEventListener('error',error,{once:true});
+   if(start)start();
+  });
+ }
+ function frameCanvas(source,maxSide){
+  const canvas=make('canvas'),scale=Math.min(1,maxSide/Math.max(source.videoWidth,source.videoHeight));
+  canvas.width=Math.max(1,Math.round(source.videoWidth*scale));
+  canvas.height=Math.max(1,Math.round(source.videoHeight*scale));
+  canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+  return canvas;
+ }
+ function frameScore(source){
+  const analysis=ImageMatch.analyze(frameCanvas(source,320),coverBoards[by('matchDomain').value]?.ratio);
+  const exposure = analysis.brightness<.1||analysis.brightness>.93?-.8:0;
+  const texture = analysis.detail<.007?-.4:0;
+  return analysis.regions[0].score+exposure+texture+Math.min(.1,analysis.detail);
+ }
+ async function selectRepresentative(url,version,request){
+  const sampler=make('video');sampler.muted=true;sampler.playsInline=true;sampler.preload='auto';
+  let best;
+  try{
+   await waitEvent(sampler,'loadeddata',()=>{sampler.src=url;sampler.load()});
+   const duration=sampler.duration;
+   const times=Number.isFinite(duration)&&duration>.5?[.2,.5,.8].map(part=>duration*part):[0];
+   for(const time of times){
+    if(version!==videoVersion||request!==frameRequest)return;
+    if(Math.abs(sampler.currentTime-time)>.03){
+     await waitEvent(sampler,'seeked',()=>{sampler.currentTime=time});
+    }
+    const score=frameScore(sampler);
+    if(!best||score>best.score)best={score,time,canvas:frameCanvas(sampler,1920)};
+   }
+   if(!best||version!==videoVersion||request!==frameRequest)return;
+   const blob=await new Promise(resolve=>best.canvas.toBlob(resolve,'image/jpeg',.94));
+   if(!blob||version!==videoVersion||request!==frameRequest)return;
+   await setBackgroundBlob(blob,true);
+   if(version!==videoVersion||request!==frameRequest)return;
+   const message='已挑选约 '+best.time.toFixed(1)+' 秒处的画面，标题方案已生成。';
+   by('videoStatus').textContent=message;by('matchFileStatus').textContent=message;
+  }catch{
+   if(version===videoVersion&&request===frameRequest){
+    const message='自动选帧未完成，可展开「本地视频截帧」手动选择画面。';
+    by('videoPanel').open=true;
+    by('videoStatus').textContent=message;by('matchFileStatus').textContent=message;
+   }
+  }finally{sampler.removeAttribute('src');sampler.load()}
+ }
+ by('matchFile').onchange=async()=>{
+  const file=by('matchFile').files[0];if(!file)return;
+  if(file.type.startsWith('video/')||/\.(mp4|m4v|mov|webm|ogv|mkv|avi)$/i.test(file.name)){loadVideo(file);return}
+  clearVideo();
+  by('matchFileStatus').textContent='正在读取图片…';
+  try{
+   await setBackgroundBlob(file,true);
+   if(by('matchFile').files[0]===file)by('matchFileStatus').textContent='图片已载入，标题方案已生成。';
+  }catch{
+   if(by('matchFile').files[0]===file)by('matchFileStatus').textContent='无法读取图片，请使用浏览器支持的文件格式。';
+  }
  };
  function updateTime(){
   if(!Number.isFinite(video.duration))return;
@@ -35,13 +111,13 @@
  video.addEventListener('error',()=>{if(videoUrl){by('captureFrame').disabled=true;by('videoStatus').textContent='浏览器无法解码此视频，请尝试其他格式。'}});
  by('videoSeek').oninput=()=>{
   if(!videoUrl||!Number.isFinite(video.duration))return;
-  video.pause();const t=Number(by('videoSeek').value);
+  frameRequest++;video.pause();const t=Number(by('videoSeek').value);
   by('videoTime').textContent=t.toFixed(2)+' / '+video.duration.toFixed(2)+' 秒';
   video.currentTime=t;
  };
  by('captureFrame').onclick=async()=>{
   if(!videoUrl||video.readyState<2||!video.videoWidth||video.seeking)return;
-  video.pause();const version=videoVersion,time=video.currentTime;
+  video.pause();frameRequest++;const version=videoVersion,time=video.currentTime;
   by('captureFrame').disabled=true;by('videoStatus').textContent='正在截取画面…';
   try{
    const canvas=make('canvas'),scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
@@ -50,9 +126,8 @@
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
    if(!blob)throw new Error('截帧失败');
    if(version!==videoVersion)return;
-   await setBackgroundBlob(blob);if(version!==videoVersion)return;
+   await setBackgroundBlob(blob,true);if(version!==videoVersion)return;
    by('videoStatus').textContent='已截取 '+time.toFixed(2)+' 秒画面，已生成标题建议。';
-   by('recommend').click();
   }catch{by('videoStatus').textContent='截帧失败，请重新选择视频或画面。'}
   finally{if(version===videoVersion)by('captureFrame').disabled=video.readyState<2}
  };

@@ -1,7 +1,8 @@
 (function(root){
-function analyze(image){
- const canvas=document.createElement('canvas');canvas.width=80;canvas.height=45;
- const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=80,h=45;
+function analyze(image,ratio=[16,9]){
+ const w=80,h=Math.round(w*ratio[1]/ratio[0]);
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
  const scale=Math.max(w/image.width,h/image.height);
  ctx.fillStyle='#17191d';ctx.fillRect(0,0,w,h);
  ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);
@@ -27,10 +28,12 @@ function analyze(image){
  regions.sort((a,b)=>b.score-a.score);
  return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
 }
-function suggest(image,fonts,samples,language,requestedMood,title,round=0,semantic=null){
- const a=analyze(image);
+function suggest(image,fonts,samples,language,requestedMood,title,round=0,semantic=null,options={}){
+ const a=analyze(image,options.ratio);
  const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
- const mood=requestedMood||semantic?.[0]?.mood||auto;
+ const first=semantic?.[0],second=semantic?.[1];
+ const semanticUsable=first&&second&&first.score-second.score>=.045;
+ const mood=requestedMood||(semanticUsable?first.mood:null)||auto;
  const styleWeights={
   '悬疑':['艺术','衬线','黑体'],'浪漫':['手写','书法','衬线'],'文艺':['衬线','宋体','手写'],
   '现代':['无衬线','黑体','艺术'],'科幻':['无衬线','黑体','艺术'],'历史':['宋体','衬线','书法'],
@@ -42,22 +45,25 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
   for(const ch of name+'|'+round)hash=Math.imul(hash^ch.codePointAt(0),16777619)>>>0;
   return (hash%1000)/650;
  }
- const candidates=fonts.filter(f=>{
-  if(f.lang!==language)return false;
-  const check=root.FontCatalog.checkCoverage(f,title||samples[language]||root.FontCatalog.sampleFor(f));
-  return check.known&&!check.missing.length;
- }).map(f=>{
+ const candidates=fonts.flatMap(f=>{
+  if(language&&f.lang!==language)return [];
+  const text=title||(f.lang==='中文'&&options.sample)||samples[f.lang]||root.FontCatalog.sampleFor(f);
+  const check=root.FontCatalog.checkCoverage(f,text);
+  if(!check.known||check.missing.length)return [];
   const tags=f.tags+' '+f.aliases;
-  return {font:f,score:(tags.includes(mood)?5:0)+Math.max(0,3-weights.indexOf(f.style))*(weights.includes(f.style)?1:0)+(root.CreatorPreferences?.score(f,mood)||0)+(!requestedMood&&semantic?semantic.slice(0,3).reduce((n,s,i)=>n+(s.mood!==mood&&tags.includes(s.mood)?2/(i+1):0),0):0)+variation(f.name)};
+  const styleScore=weights.includes(f.style)?3-weights.indexOf(f.style):0;
+  const secondary=!requestedMood&&semanticUsable?semantic.slice(1,3).reduce((n,s,i)=>n+(tags.includes(s.mood)?1/(i+1):0),0):0;
+  const preference=root.CreatorPreferences?.score(f,mood)||0;
+  return [{font:f,text,score:(tags.includes(mood)?5:0)+styleScore+preference+secondary+variation(f.name)}];
  });
  const result=[],used=new Map();
  while(candidates.length&&result.length<6){
   candidates.sort((a,b)=>(b.score-2*(used.get(b.font.style)||0))-(a.score-2*(used.get(a.font.style)||0)));
-  const f=candidates.shift().font;used.set(f.style,(used.get(f.style)||0)+1);
+  const {font:f,text}=candidates.shift();used.set(f.style,(used.get(f.style)||0)+1);
   const region=a.regions[Math.min(Math.floor(result.length/2),a.regions.length-1)];
-  result.push({font:f,text:title||samples[language]||'山河旧梦',x:region.x,y:region.y,color:region.color,mood});
+  result.push({font:f,text,x:region.x,y:region.y,color:region.color,mood});
  }
- return {analysis:a,mood,automatic:!requestedMood,ai:!!semantic&&!requestedMood,results:result};
+ return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),results:result};
 }
 root.ImageMatch={analyze,suggest};
 })(globalThis);

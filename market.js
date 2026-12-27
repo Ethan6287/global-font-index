@@ -12,6 +12,17 @@
   const f=FontCatalog.fonts.find(x=>x.name===s.font);if(!f)return null;
   const c=FontCatalog.checkCoverage(f,s.posterTitle||r.title);return c.known&&!c.missing.length?s:null;
  }
+ function curatedFonts(work, preferred){
+  const original=FontCatalog.fonts.find(font=>font.name===preferred);
+  return coverBoards.screen.fonts.filter(font=>{
+   const check=FontCatalog.checkCoverage(font,work.title);
+   return check.known&&!check.missing.length;
+  }).sort((a,b)=>{
+   const score=font=>(font.name===preferred?20:0)+(font.style===original?.style?5:0)
+    +(font.lang===work.language?4:0)+(font.tags?.includes(work.mood)?2:0);
+   return score(b)-score(a);
+  });
+ }
  try{const x=JSON.parse(localStorage.getItem(storageKey)||"{}");for(const [id,v] of Object.entries(x))if(ids.has(id)&&v&&typeof v==="object")ranks[id]=v}catch{}
  const observer=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
   for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);loadFont(e.target.fontRecord,e.target.artWeight).catch(()=>{})}
@@ -28,7 +39,13 @@
  ScreenInkStore.clearUrls();root.replaceChildren();by("rightsCount").textContent=list.length+" / "+RightsCatalog.length+" 部作品";
  if(!list.length)root.append(el("p","没有匹配的作品，请调整筛选。"));
  for(const r of list.slice(0,limit)){
-  const base=ScreenArt.detail(r),saved=savedFor(r),evidence=ScreenEvidence.get(r),hasInk=ScreenInkStore.has(r.id);
+  const detail=ScreenArt.detail(r),saved=savedFor(r),evidence=ScreenEvidence.get(r),hasInk=ScreenInkStore.has(r.id);
+  const [recommended,backup]=curatedFonts(r,detail.font);
+  const base={...detail,font:recommended?.name,alternative:backup?.name};
+  if(recommended){
+   base.weight=fontWeightFor(recommended,detail.weight);
+   if(recommended.name!==detail.font)base.reason="从影视精选中按字符覆盖、题材和字形挑选。";
+  }
   const art=saved?{...base,font:saved.font,weight:saved.weight,tracking:saved.tracking,direction:saved.direction,
    colors:[saved.color,saved.color,saved.background],basis:"本机海报近似方案",
    shape:"基于所选字体的轮廓近似",stroke:"需与原海报逐字比较",layout:saved.direction==="vertical"?"竖排":"横排",
@@ -45,9 +62,9 @@
    if(font){if(observer)observer.observe(title);else loadFont(font,art.weight).catch(()=>{})}
   }
   if(hasInk)stage.append(el("small","正在读取本机海报字标","screenStageLabel"));
-  else if(saved)showPreview();
+  else if(font)showPreview();
   else{
-   stage.append(el("small","原版字标未收录","screenStageLabel"),action("查看排版示意",showPreview));
+   stage.append(el("small","原版字标未收录 · 暂无全字覆盖的精选字体","screenStageLabel"));
   }
   const body=el("div",undefined,"screenBody"),top=el("div",undefined,"rightsCardTop");
   top.append(el("span",[r.languageBasis?"中文地区作品 · 语言待核实":r.language,r.type,r.year||"年份待补充"].join(" · ")),el("span",hasInk?"本机海报字标":saved?"本机匹配":evidence?"有出处资料":"字标待核实","rightsBadge"));
@@ -74,11 +91,13 @@
   for(const [i,c] of art.colors.entries()){const sw=el("span",["文字 ","点缀 ","背景 "][i]+c);sw.style.borderColor=c;palette.append(sw)}
   details.append(summary,dl,palette);body.append(details);
   if(font)body.append(el("p",(saved?"本机近似字体 · ":"示意字体 · ")+font.name,"rightsAlt"));
+  if(font?.licenseUrl)body.append(link("查看该字体许可",font.licenseUrl));
   if(saved?.version)body.append(el("p","海报版本 · "+saved.version,"rightsAlt"));
   if(saved?.source){try{const u=new URL(saved.source);if(["https:","http:"].includes(u.protocol))body.append(link("本机记录的海报来源",u.href))}catch{}}
   const actions=el("div",undefined,"rightsActions");
   const proposal={text:saved?.posterTitle||r.title,color:art.colors[0],x:50,y:50,weight:art.weight,tracking:art.tracking,direction:art.direction};
   if(font)actions.append(action(saved?"编辑本机方案":"编辑排版示意",()=>openEditor(font,proposal)));
+  if(font)actions.append(action("用该字体推导新字",()=>GlyphWorkbench.useFont(font)));
   actions.append(action("用本片海报匹配",()=>ScreenPosterMatches.open(r)));
   if(saved)actions.append(action("清除本机方案",()=>ScreenPosterMatches.remove(r.id)));
   if(hasInk)actions.append(action("移除本机字标",()=>ScreenInkStore.remove(r.id)));
@@ -185,4 +204,3 @@
  ["rightsSearch","rightsLanguage","rightsType","rightsMood","rightsSort","rightsEdition","rightsLanguageBasis","rightsEvidence"].forEach(id=>by(id).addEventListener("input",()=>{limit=24;render()}));
  by("rightsMore").onclick=()=>{limit+=24;render()};document.addEventListener("creator-research-updated",render);document.addEventListener("screen-poster-match-updated",render);document.addEventListener("screen-ink-updated",render);render();
 })();
-

@@ -1,0 +1,240 @@
+(function(){
+  const by=id=>document.getElementById(id);
+  const side=96, defaultRefs='繁花永国青舞泉飞石山春秋月江想海';
+  const output=by('glyphOutput'), details=by('glyphDetails');
+  const optionFonts=new Map(FontCatalog.fonts.map(font=>[font.name,font]));
+  let request=0,activeWorker,result=null;
+  function canvas(width=side,height=side){
+    const node=document.createElement('canvas');
+    node.width=width;node.height=height;return node;
+  }
+  function status(message){by('glyphStatus').textContent=message;}
+  function covers(font,text){
+    const result=FontCatalog.checkCoverage(font,text);
+    return result.known&&result.missing.length===0;
+  }
+  function label(text,node){
+    const wrap=document.createElement('label');
+    wrap.append(text,node);return wrap;
+  }
+  function updateFontOptions(family='Ma Shan Zheng'){
+    const chooser=by('glyphFont');
+    const list=FontCatalog.fonts.slice().sort((a,b)=>{
+      const score=f=>(saved.includes(f.name)?2:0)+(f.lang==='中文'?1:0);
+      return score(b)-score(a);
+    });
+    chooser.replaceChildren(...list.map(font=>{
+      const option=document.createElement('option');
+      option.value=font.name;
+      option.textContent=(saved.includes(font.name)?'♡ ':'')+font.name+' · '+font.lang;
+      return option;
+    }));
+    chooser.value=optionFonts.has(family)?family:'Ma Shan Zheng';
+  }
+  function clear(){
+    request++;
+    if(activeWorker)activeWorker.terminate();
+    activeWorker=null;result=null;output.hidden=true;details.replaceChildren();
+    by('glyphRun').disabled=false;by('glyphDownload').disabled=true;
+  }
+  function syncMode(){
+    const useImages=by('glyphMode').value==='samples';
+    by('glyphFontFields').hidden=useImages;
+    by('glyphSamplesFields').hidden=!useImages;
+  }
+  function addSample(){
+    if(by('glyphSamples').childElementCount>=4)return;
+    const row=document.createElement('div');row.className='glyphSampleRow';
+    const char=document.createElement('input');char.className='glyphChar';char.placeholder='如 繁';
+    const file=document.createElement('input');file.type='file';file.accept='image/png';file.className='glyphSampleFile';
+    const remove=document.createElement('button');remove.type='button';remove.textContent='移除';
+    remove.onclick=()=>{row.remove();clear();by('glyphAdd').disabled=false;};
+    char.addEventListener('input',clear);file.addEventListener('change',clear);
+    row.append(label('参考字',char),label('单字透明 PNG',file),remove);
+    by('glyphSamples').append(row);by('glyphAdd').disabled=by('glyphSamples').childElementCount>=4;
+  }
+  by('glyphAdd').onclick=addSample;
+  for(let i=0;i<2;i++)addSample();
+  updateFontOptions();syncMode();
+  by('glyphMode').onchange=()=>{clear();syncMode();};
+  for(const id of ['glyphTitle','glyphFont','glyphReference'])by(id).addEventListener('input',clear);
+  by('glyphFont').addEventListener('focus',()=>updateFontOptions(by('glyphFont').value));
+  by('glyphColor').oninput=()=>{if(result)draw(result);};
+
+  function alphaOf(ctx,width,height){
+    const pixels=ctx.getImageData(0,0,width,height).data;
+    return Uint8Array.from({length:width*height},(_,i)=>pixels[i*4+3]);
+  }
+  function bounds(mask,width,height){
+    let x0=width,y0=height,x1=-1,y1=-1;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      if(mask[y*width+x]<32)continue;
+      x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+    }
+    if(x1<0)throw new Error('参考样本没有可见笔画。');
+    return {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+  }
+  async function loadFace(font,text){
+    await loadFont(font);
+    const faces=await document.fonts.load('400 72px "'+font.name+'"',text);
+    if(!faces.length)throw new Error('无法加载 '+font.name+'，请检查网络。');
+  }
+  function renderGlyph(font,character){
+    const node=canvas(),ctx=node.getContext('2d',{willReadFrequently:true});
+    ctx.font='72px "'+font.name+'"';ctx.fillStyle='#fff';
+    const metrics=ctx.measureText(character);
+    const x=(side-metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)/2+metrics.actualBoundingBoxLeft;
+    const y=(side-metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2+metrics.actualBoundingBoxAscent;
+    ctx.fillText(character,x,y);
+    return alphaOf(ctx,side,side);
+  }
+  async function loadPicture(file){
+    const url=URL.createObjectURL(file);
+    try{
+      const picture=await new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=()=>reject(new Error('无法读取参考字 PNG。'));
+        image.src=url;
+      });
+      const scale=Math.min(1,800/Math.max(picture.naturalWidth,picture.naturalHeight));
+      const node=canvas(Math.max(1,Math.round(picture.naturalWidth*scale)),Math.max(1,Math.round(picture.naturalHeight*scale)));
+      const ctx=node.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(picture,0,0,node.width,node.height);
+      const mask=alphaOf(ctx,node.width,node.height);
+      if(!mask.some(pixel=>pixel===0))throw new Error('参考字需要留有透明背景。');
+      return {node,rect:bounds(mask,node.width,node.height)};
+    }finally{URL.revokeObjectURL(url);}
+  }
+  function samplesFromInputs(){
+    const samples=new Map();
+    for(const row of by('glyphSamples').children){
+      const char=row.querySelector('.glyphChar').value.trim(),file=row.querySelector('input[type=file]').files[0];
+      if(!char&&!file)continue;
+      if(!file||Array.from(char).length!==1)throw new Error('每个样本需要一张 PNG 和一个对应的字。');
+      if(samples.has(char))throw new Error('参考字请勿重复。');
+      samples.set(char,file);
+    }
+    if(!samples.size)throw new Error('请至少导入一个带透明背景的参考字。');
+    return samples;
+  }
+  function chooseBase(characters,preferred){
+    const sameLanguage=preferred?.lang||'中文';
+    const styles=preferred?.style==='宋体'?['宋体','楷体']:['黑体','无衬线'];
+    return FontCatalog.fonts.filter(font=>covers(font,characters.join(''))).sort((a,b)=>{
+      const score=f=>(f.lang===sameLanguage?5:0)+(styles.includes(f.style)?3:0)
+        +(['Noto Sans SC','Noto Serif SC'].includes(f.name)?2:0);
+      return score(b)-score(a);
+    })[0];
+  }
+  function alignImage(picture,scale){
+    const node=canvas(),ctx=node.getContext('2d',{willReadFrequently:true}),rect=picture.rect;
+    const w=Math.max(1,Math.round(rect.w*scale)),h=Math.max(1,Math.round(rect.h*scale));
+    ctx.drawImage(picture.node,rect.x,rect.y,rect.w,rect.h,Math.floor((side-w)/2),Math.floor((side-h)/2),w,h);
+    return alphaOf(ctx,side,side);
+  }
+  function draw(items){
+    output.width=side*items.length;output.height=side;
+    const ctx=output.getContext('2d');
+    const hex=by('glyphColor').value;
+    const channels=[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16));
+    for(const [column,item] of items.entries()){
+      const pixels=ctx.createImageData(side,side);
+      item.mask.forEach((opacity,index)=>{
+        pixels.data.set(channels,index*4);pixels.data[index*4+3]=opacity;
+      });
+      ctx.putImageData(pixels,side*column,0);
+    }
+    output.hidden=false;by('glyphDownload').disabled=false;
+  }
+  function finish(items,message){
+    result=items;draw(items);
+    for(const item of items){
+      const chip=document.createElement('span');chip.textContent=item.character+' · '+item.origin;
+      if(item.origin!=='原字形')chip.className='needsReview';
+      details.append(chip);
+    }
+    status(message);by('glyphRun').disabled=false;
+  }
+  by('glyphRun').onclick=async()=>{
+    clear();const version=request;
+    const chars=Array.from(by('glyphTitle').value.trim()),fromImages=by('glyphMode').value==='samples';
+    if(!chars.length||chars.length>24||chars.some(char=>/\s/u.test(char))){
+      status('请输入 1–24 个连续文字，去掉空白。');return;
+    }
+    by('glyphRun').disabled=true;
+    status('正在准备参考字和基础字形…');
+    try{
+      const style=fromImages?null:optionFonts.get(by('glyphFont').value);
+      const present=style?new Set(chars.filter(char=>covers(style,char))):new Set();
+      const needed=[...new Set(chars.filter(char=>!present.has(char)))];
+      if(!needed.length){
+        await loadFace(style,chars.join(''));
+        if(version!==request)return;
+        finish(chars.map(character=>({character,mask:renderGlyph(style,character),origin:'原字形'})),
+          '所选字体完整覆盖标题，已使用原字形。');
+        return;
+      }
+      const images=fromImages?samplesFromInputs():null;
+      const entered=Array.from(by('glyphReference').value.trim());
+      const refs=images?[...images.keys()]:[...new Set(entered.length?entered:defaultRefs)]
+        .filter(char=>!needed.includes(char)&&!(/\s/u.test(char))&&covers(style,char)).slice(0,12);
+      if(!refs.length)throw new Error('所选字体缺少可用参考字。可填写原字体包含的参考字，或导入单字 PNG。');
+      const base=chooseBase([...new Set([...needed,...refs])],style);
+      if(!base)throw new Error('目录里暂缺同时覆盖这些参考字和新字的基础字体。');
+      await Promise.all([
+        loadFace(base,[...needed,...refs].join('')),
+        style?loadFace(style,[...present,...refs].join('')):Promise.resolve(),
+      ]);
+      const baseline=new Map([...needed,...refs].map(char=>[char,renderGlyph(base,char)]));
+      const references=new Map();
+      if(images){
+        const pictures=await Promise.all(refs.map(char=>loadPicture(images.get(char))));
+        const scales=pictures.map((picture,i)=>bounds(baseline.get(refs[i]),side,side).h/picture.rect.h).sort((a,b)=>a-b);
+        const common=Math.min(scales[Math.floor(scales.length/2)],84/Math.max(...pictures.flatMap(p=>[p.rect.w,p.rect.h])));
+        refs.forEach((char,i)=>references.set(char,alignImage(pictures[i],common)));
+      }else refs.forEach(char=>references.set(char,renderGlyph(style,char)));
+      if(version!==request)return;
+      status('正在本机学习参考字的轮廓…');
+      const worker=new Worker('glyph-worker.js?v=1');activeWorker=worker;
+      worker.onmessage=({data})=>{
+        if(version!==request)return;
+        worker.terminate();activeWorker=null;
+        if(data.error){status(data.error);by('glyphRun').disabled=false;return;}
+        const inferred=new Map(needed.map((char,i)=>[char,data.outputs[i]]));
+        const items=chars.map(character=>{
+          if(present.has(character))return {character,mask:renderGlyph(style,character),origin:'原字形'};
+          const mask=inferred.get(character),unchanged=mask.every((value,index)=>value===baseline.get(character)[index]);
+          return {character,mask,origin:unchanged?'基础字形 · 待复核':'推导候选 · 待复核'};
+        });
+        finish(items,'已参考 '+refs.length+' 个字生成候选。'+(data.method==='local'?'已应用局部轮廓修正。':'已应用整体轮廓拟合。')+
+          ' 样式相似度会随参考字变化，导出前请逐字检查。');
+      };
+      worker.onerror=()=>{
+        if(version!==request)return;
+        worker.terminate();activeWorker=null;by('glyphRun').disabled=false;
+        status('浏览器无法运行字形推导。可以稍后重试。');
+      };
+      worker.postMessage({references:refs.map(char=>[baseline.get(char),references.get(char)]),characters:needed.map(char=>baseline.get(char))});
+    }catch(error){
+      if(version!==request)return;
+      status(error.message||'准备参考字失败。');by('glyphRun').disabled=false;
+    }
+  };
+  by('glyphDownload').onclick=()=>{
+    if(!result)return;
+    output.toBlob(blob=>{
+      if(!blob)return;
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download='glyph-candidates.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    },'image/png');
+  };
+  window.GlyphWorkbench={
+    useFont(font,text){
+      clear();by('glyphMode').value='font';syncMode();updateFontOptions(font.name);
+      if(text)by('glyphTitle').value=Array.from(text).slice(0,24).join('');
+      by('glyphInference').scrollIntoView({block:'start'});by('glyphTitle').focus({preventScroll:true});
+      status('已选 '+font.name+'。输入标题后生成。');
+    },
+  };
+})();

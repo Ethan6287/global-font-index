@@ -130,3 +130,41 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .inkTextureWrap{margin-top:12px}.inkStudio .row{margin:12px 0}
 @media(max-width:650px){.inkViews{grid-template-columns:1fr}}
 .screenInkImage{display:block;max-width:100%;max-height:150px;width:auto;height:auto;object-fit:contain}
+
+.matchEntry,.coverLibrary{scroll-margin-top:20px}
+.matchEntry{padding:clamp(16px,3vw,28px);border-color:#886b45}
+.matchEntry h2,.coverLibrary h2{margin-top:0}
+.matchFields,.coverFilters{display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px}
+.matchMedia{margin-top:14px;padding:16px;background:#292623;border:1px dashed #9d7a4c;border-radius:12px;font-weight:700}
+.matchMedia input{width:100%;margin-top:9px;font-weight:400}
+.autoAiLabel{display:flex;align-items:center;gap:8px}
+.autoAiLabel input{width:auto}
+.coverLibrary{padding:clamp(16px,3vw,28px);margin:24px 0;border:1px solid #4b4944;background:#202329;border-radius:16px}
+.coverTabs,.coverFilters{margin:12px 0}
+.coverTabs{display:flex;gap:8px;flex-wrap:wrap}
+.coverTabs button[aria-pressed=true],.coverAction{background:#e8c186;color:#191a1e;border-color:#e8c186;font-weight:700}
+.coverBoard{scroll-margin-top:22px}
+.coverBoard[hidden]{display:none}
+.coverFilters{grid-template-columns:2fr 1fr}
+.coverFontGrid,.coverCaseGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:14px 0}
+.coverTypeCard,.coverCase{border:1px solid #4a4b50;border-radius:10px;background:#23272e;overflow:hidden}
+.coverTypeSample{display:grid;place-items:center;min-height:86px;padding:10px;text-align:center;overflow-wrap:anywhere;font-size:28px;background:#27221d;color:#f0d6aa}
+.coverTypeInfo,.coverCase{padding:12px}
+.coverTypeInfo p,.coverCase p{margin:4px 0}
+.coverTypeInfo a{display:inline-block;margin:10px 9px 0 0;font-size:12px}
+.coverCase h4{margin:6px 0;color:#f0d6aa}
+.coverExamples{margin:16px 0}.coverExamples summary{cursor:pointer;color:#e9c78f}
+.coverFullLibrary{display:inline-block;margin:5px 0}
+#suggestions .suggestionStage{max-height:340px}
+#suggestions .suggestionStage span{font-weight:var(--cover-weight,400);white-space:normal;width:max-content;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+#canvas{width:auto;max-width:100%;max-height:56vh;margin-inline:auto;display:block}
+@media(max-width:690px){.matchFields,.coverFilters{grid-template-columns:1fr}}
+#glyphInference{scroll-margin-top:18px}
+#glyphInference h2 small{font-size:12px;color:#e1c191;margin-left:9px;font-weight:600}
+.glyphSampleRow{display:grid;grid-template-columns:minmax(96px,1fr) minmax(0,3fr) auto;gap:12px;align-items:end;margin:8px 0}
+#glyphSamplesFields{margin:12px 0}#glyphSamplesFields[hidden]{display:none}
+#glyphOutput{display:block;max-width:100%;height:auto;background:#181a20;border-radius:8px;margin:12px 0}
+#glyphOutput[hidden]{display:none}
+.glyphDetails{display:flex;flex-wrap:wrap;gap:8px}
+.glyphDetails span{padding:6px 9px;border:1px solid #55514a;border-radius:8px;font-size:13px}
+.glyphDetails .needsReview{border-color:#b18a55;color:#f0d6aa}
