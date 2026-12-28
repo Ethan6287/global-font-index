@@ -211,7 +211,7 @@ $('recommend').onclick=()=>{
   const automatic=Object.values(TitleStyles.styles)
    .filter(style=>style.board===$('matchDomain').value&&style.moods.includes(match.mood))
    .sort((a,b)=>a.id===('blossoms-gold')?-1:b.id===('blossoms-gold')?1:0)[0];
-  const style=explicit||automatic,workText=text||style?.example;
+  const style=explicit,workText=text||style?.example;
   const styleFont=style&&TitleStyles.chooseFont(style,coverBoards[style.board].fonts,workText,FontCatalog);
   let plan=null;
   if(styleFont){
