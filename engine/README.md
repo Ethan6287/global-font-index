@@ -34,7 +34,7 @@ command = "node"
 args = ["/绝对路径/work/font-engine/server.cjs"]
 ```
 
-工具包括 reference_stats、search_references、get_reference、recommend_title、register_reference_assets、inspect_reference_image、generate_title。服务尚未注册到用户 Codex 配置，也未对外部署。
+工具包括 reference_stats、search_references、get_reference、recommend_title、inspect_reference_image、extract_reference_samples、register_reference_assets、generate_title。服务尚未注册到用户 Codex 配置，也未对外部署。
 
 ## 生成标题
 
@@ -80,7 +80,7 @@ node --test tests/engine.test.cjs
 
 ## 批量收录与中文优先
 
-三个板块分别设定 10,000 条参考的目标。reference_stats 的 coverage 同时给出作品记录、中文标注、有图片链接、有设计出处、本机资源绑定和精度已验收数量。
+三个板块分别设定 10,000 条作品或版本参考记录的目标。记录数量不等同于已核实的独立字体数量。reference_stats 的 coverage 同时给出作品记录、中文标注、有图片链接、有设计出处、本机资源绑定和精度已验收数量。
 
 collect-references.py 查询公开 Wikidata 元数据。--require-image 优先收集带作品图片链接的条目，--language zh 按来源中的语言属性筛选中文。图片的具体版次、是否含字标、字形分离效果需进一步核实。程序遇到空页会记录该查询已完成，后续可以继续其他来源。
 
@@ -109,6 +109,10 @@ python3 tests/collector_test.py
 ```
 
 该测试验证中文语言属性、作品图片状态、断点续传，以及网络失败后游标仍可重试。封面字标分离、字体身份确认和作品风格生成精度另需逐条验收。
+
+参考字样本提取与新标题推导
+
+extract_reference_samples 接收海报路径、前景色、背景色和每个原字的归一化框选坐标，输出带透明度的单字 PNG。生成前先检查样本边缘，再调用 generate_title。未提供的字使用实验性轮廓与纹理候选，结果状态为 experimental_candidate。
 
 本机图片文字定位
 
