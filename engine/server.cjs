@@ -15,11 +15,30 @@ const tools = [
   {name: 'recommend_title', description: 'Find sourced design references and fonts covering a requested title. Uses metadata ranking. Return the basis and generation prerequisites to the user.', inputSchema: object({
     title: string, brief: string, category, reference_id: string,
   }, ['title'])},
+  {name: 'inspect_reference_image', description: 'Locate text in a supplied local cover or poster image. Returns candidate title bounding boxes. Highly stylized lettering may require manual selection. Recognition does not establish typeface identity.', inputSchema: object({
+    file: string, title: string,
+  }, ['file', 'title'])},
+  {name: 'extract_reference_samples', description: 'Extract transparent character samples from a supplied poster using labeled top-left normalized boxes and ink/background colors. Review the returned sample PNGs before binding the edition.', inputSchema: object({
+    file: string, foreground: string, background: string, boxes: {type: 'array', minItems: 1, maxItems: 12, items: object({
+      char: string, x: {type:'number'}, y: {type:'number'}, width: {type:'number'}, height: {type:'number'}
+    }, ['char', 'x', 'y', 'width', 'height'])},
+  }, ['file', 'foreground', 'background', 'boxes'])},
+  {name: 'register_reference_assets', description: 'Bind supplied local font or transparent single-character PNG samples to a specific work edition. Saves locally so future generation can select the work directly. Experimental samples require review.', inputSchema: object({
+    reference_id: string, edition: string, local_font: string, base_font: string,
+    samples: {type: 'object', minProperties: 1, maxProperties: 12, additionalProperties: string},
+  }, ['reference_id', 'edition'])},
   {name: 'generate_title', description: 'Create a local transparent PNG using an installed font or experimental inference from single-character PNG samples. A reference id alone may require assets. Preserve status and quality fields when presenting results.', inputSchema: object({
     title: string, reference_id: string, local_font: string, base_font: string, color: string,
     samples: {type: 'object', minProperties: 1, maxProperties: 12, additionalProperties: string},
   }, ['title'])},
 ];
+for (const tool of tools) {
+  tool.annotations = {
+    readOnlyHint: !['generate_title', 'register_reference_assets', 'extract_reference_samples'].includes(tool.name),
+    destructiveHint: false,
+    openWorldHint: false,
+  };
+}
 function error(code, message) { return {error: {code, message}}; }
 function dispatch(message) {
   if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0' || typeof message.method !== 'string') {
@@ -50,6 +69,9 @@ function dispatch(message) {
       get_reference: () => engine.getReference(args.id),
       recommend_title: () => engine.recommend(args),
       generate_title: () => engine.generate(args),
+      register_reference_assets: () => engine.registerAssets(args),
+      extract_reference_samples: () => engine.extractSamples(args),
+      inspect_reference_image: () => engine.inspectImage(args),
     };
     const result = handlers[params.name]();
     const content = [{type: 'text', text: JSON.stringify(result)}];

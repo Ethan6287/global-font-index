@@ -453,5 +453,337 @@
     "sources": [
       "https://pintassilgoprints.com/fonts-in-use/ars-nova-devil-house/"
     ]
+  },
+  {
+    "id": "zh-novel-study-1",
+    "title": "老张的哲学",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-2",
+    "title": "赵子曰",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-3",
+    "title": "二马",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-4",
+    "title": "绿色的谷",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-5",
+    "title": "淘金记",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-6",
+    "title": "科尔沁旗草原",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-7",
+    "title": "霜叶红似二月花",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-8",
+    "title": "种谷记",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者行书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-9",
+    "title": "冲积期化石",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者楷书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-10",
+    "title": "三年",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "作者楷书参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-11",
+    "title": "子夜",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "叶圣陶篆书题字参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-12",
+    "title": "山雨",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "叶圣陶篆书题字参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-13",
+    "title": "心病",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "叶圣陶篆书题字参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "zh-novel-study-14",
+    "title": "家",
+    "category": "novel",
+    "edition": "研究所述现代初版本 · 具体年份待核实",
+    "language": "中文",
+    "languageBasis": "design_study",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "historical_cover_lettering",
+    "tags": [
+      "书法",
+      "文艺"
+    ],
+    "description": "莫志恒美术字设计参考，字样待接入。",
+    "sources": [
+      "https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html"
+    ]
+  },
+  {
+    "id": "mplus-faye-best",
+    "title": "最菲",
+    "category": "album",
+    "edition": "M+馆藏所示封面版本",
+    "language": "中文",
+    "languageBasis": "museum_caption",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "museum_cover_image_and_design_commentary",
+    "tags": [
+      "中文",
+      "设计"
+    ],
+    "description": "模切手写标题，具体字形待分离。",
+    "sources": [
+      "https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/"
+    ],
+    "images": [
+      "https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/assets/3GGtiK4Oc2/wing-shya-faye-wong-1-1000-1000x877.jpeg"
+    ]
+  },
+  {
+    "id": "mplus-faye-random",
+    "title": "胡思乱想",
+    "category": "album",
+    "edition": "M+馆藏所示封面版本",
+    "language": "中文",
+    "languageBasis": "museum_caption",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "museum_cover_image_and_design_commentary",
+    "tags": [
+      "中文",
+      "设计"
+    ],
+    "description": "削减部件的中文标题，具体字形待分离。",
+    "sources": [
+      "https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/"
+    ],
+    "images": [
+      "https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/assets/9tU6pZzron/wing-shya-faye-wong-random-thoughts-1-1000-1000x867.jpeg"
+    ]
+  },
+  {
+    "id": "mplus-deanie-want",
+    "title": "我要",
+    "category": "album",
+    "edition": "M+馆藏所示封面版本",
+    "language": "中文",
+    "languageBasis": "museum_caption",
+    "typeface": null,
+    "identification": "design_source",
+    "evidenceScope": "museum_cover_image_and_design_commentary",
+    "tags": [
+      "中文",
+      "设计"
+    ],
+    "description": "红色粗体标题，具体字形待分离。",
+    "sources": [
+      "https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/"
+    ],
+    "images": [
+      "https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/assets/5xodky0nqB/tina-liu-deanie-ip-3-1000-1000x1002.jpeg"
+    ]
   }
 ]

@@ -4,8 +4,8 @@
 
 ## 当前数据
 
-- 4,036 条作品与版本记录。
-- 54 条有设计或字体出处的参考。
+- 作品与版本记录按收录进度变化，可用 reference_stats 查看当前数量。
+- 有设计或字体出处的参考数量随收录变化，当前值见 reference_stats。
 - 24 个归一化的已识别字族。作品版本分别保存，同一字族共用 typefaceKey。
 - 每条记录保存具体版本、资料范围、识别状态和字样资源状态。
 - 新增资料来自 Typewolf 第 1–3 期字体识别以及字厂的 Devil House 作品集。来源作者提出的疑问和修订保存在记录中。
@@ -34,7 +34,7 @@ command = "node"
 args = ["/绝对路径/work/font-engine/server.cjs"]
 ```
 
-工具包括 reference_stats、search_references、get_reference、recommend_title、generate_title。服务尚未注册到用户 Codex 配置，也未对外部署。
+工具包括 reference_stats、search_references、get_reference、recommend_title、register_reference_assets、inspect_reference_image、generate_title。服务尚未注册到用户 Codex 配置，也未对外部署。
 
 ## 生成标题
 
@@ -77,3 +77,43 @@ node --test tests/engine.test.cjs
 - https://pintassilgoprints.com/fonts-in-use/ars-nova-devil-house/
 - https://modelcontextprotocol.io/specification/2025-06-18/server/tools
 - https://developers.openai.com/codex/mcp
+
+## 批量收录与中文优先
+
+三个板块分别设定 10,000 条参考的目标。reference_stats 的 coverage 同时给出作品记录、中文标注、有图片链接、有设计出处、本机资源绑定和精度已验收数量。
+
+collect-references.py 查询公开 Wikidata 元数据。--require-image 优先收集带作品图片链接的条目，--language zh 按来源中的语言属性筛选中文。图片的具体版次、是否含字标、字形分离效果需进一步核实。程序遇到空页会记录该查询已完成，后续可以继续其他来源。
+
+```sh
+python3 collect-references.py --category screen --target 10000 --require-image --folder collection-images
+python3 collect-references.py --category album --target 10000 --require-image --language zh --folder collection-images
+python3 collect-references.py --category novel --target 10000 --require-image --folder collection-images
+node build-catalog.cjs
+```
+
+每批先保存数据，再原子更新游标。重试或重跑按来源实体去重。运行时 collection 目录是断点缓存，发布数据保存在 data/reference-shards，search-index 提供可搜索的摘要。
+
+references.html 提供三个板块的参考浏览、中文筛选、作品图片链接和出处查看。页面按需加载分片，图片在用户点开时请求原站。
+
+register_reference_assets 可以将本机样本绑定到具体作品版本，后续 generate_title 只需 reference_id 和新标题。目录里的字体身份与本地绑定身份分别记录，防止把测试绑定误当作原作用字识别。
+
+中文补充资料的出处
+
+- https://www.chinawriter.com.cn/n1/2020/1010/c419387-31886586.html
+- https://magazine.mplus.org.hk/imaging-cantopop-design-and-performativity-side-b/sc/
+
+采集程序的离线回归测试
+
+```sh
+python3 tests/collector_test.py
+```
+
+该测试验证中文语言属性、作品图片状态、断点续传，以及网络失败后游标仍可重试。封面字标分离、字体身份确认和作品风格生成精度另需逐条验收。
+
+本机图片文字定位
+
+```sh
+swiftc -module-cache-path /private/tmp/gfi-swift-cache native-inspect.swift -o bin/native-inspect
+```
+
+inspect_reference_image 接收本地图片绝对路径和参考标题，返回文本区域与候选标题框。复杂艺术字可能返回 needs_manual_selection。macOS Vision 需要能访问本机识别资源的运行环境。识别到文字只用于辅助框选，仍需检查标题内容、样本边缘和字形风格。

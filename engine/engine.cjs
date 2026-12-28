@@ -3,6 +3,7 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const crypto = require('node:crypto');
 const png = require('./png.cjs');
+const surface = require('./sample-surface.js');
 const model = require(fs.existsSync(path.join(__dirname, '../cover-release/glyph-model.js'))
   ? '../cover-release/glyph-model.js' : '../glyph-model.js');
 const manifest = require('./data/references.json');
@@ -10,13 +11,15 @@ const catalog = {entries: manifest.entries || manifest.shards.flatMap(file => re
 const fonts = require(fs.existsSync(path.join(__dirname, '../release-v03/catalog.js'))
   ? '../release-v03/catalog.js' : '../catalog.js');
 const outputRoot = path.resolve(process.env.GFI_OUTPUT_DIR || path.join(__dirname, 'artifacts'));
-const libraryRoot = path.resolve(__dirname, '..', '..');
+const libraryRoot = fs.existsSync(path.join(__dirname, '../release-v03'))
+  ? path.resolve(__dirname, '..', '..') : path.resolve(__dirname, '..');
 const readRoots = [libraryRoot, ...(process.env.GFI_LIBRARY_ROOTS || '').split(path.delimiter).filter(Boolean)].map(root => fs.realpathSync(root));
 
 function readFile(file) {
   if (typeof file !== 'string') throw Error('Expected an absolute local file path');
   const resolved = fs.realpathSync(file);
-  if (!readRoots.some(root => resolved === root || resolved.startsWith(root + path.sep))) throw Error('File is outside the configured local libraries');
+  const sampleRoot = path.join(fs.existsSync(outputRoot) ? fs.realpathSync(outputRoot) : outputRoot, 'samples');
+  if (!readRoots.concat(sampleRoot).some(root => resolved === root || resolved.startsWith(root + path.sep))) throw Error('File is outside the configured local libraries');
   if (!fs.statSync(resolved).isFile() || fs.statSync(resolved).size > 32 * 1024 * 1024) throw Error('File must be smaller than 32 MB');
   return fs.readFileSync(resolved);
 }
@@ -33,12 +36,14 @@ function search({query = '', category, limit = 12, sourced_only = true} = {}) {
     const score = terms.filter(term => haystack.includes(term)).length;
     return {record, score};
   }).filter(entry => !terms.length || entry.score === terms.length).sort((a, b) => b.score - a.score || a.record.id.localeCompare(b.record.id));
-  return {total: results.length, references: results.slice(0, limit).map(entry => entry.record)};
+  return {total: results.length, references: results.slice(0, limit).map(entry => getReference(entry.record.id))};
 }
 function assetBindings() {
   const file = process.env.GFI_ASSETS_FILE;
-  if (!file) return {};
-  const bindings = JSON.parse(readFile(file).toString('utf8'));
+  const localFile = path.join(outputRoot, 'bindings.json');
+  const local = fs.existsSync(localFile) ? JSON.parse(fs.readFileSync(localFile, 'utf8')) : {};
+  if (!file) return local;
+  const bindings = {...local, ...JSON.parse(readFile(file).toString('utf8'))};
   if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) throw Error('Invalid asset bindings');
   return bindings;
 }
@@ -51,6 +56,7 @@ function getReference(id) {
 }
 function stats() {
   const entries = catalog.entries;
+  const bindings = assetBindings();
   return {
     totalWorksAndEditions: entries.length,
     sourcedReferences: entries.filter(entry => entry.identification !== 'pending').length,
@@ -58,6 +64,17 @@ function stats() {
     importedWorkGlyphAssets: entries.filter(entry => entry.assetStatus === 'imported').length,
     categories: Object.fromEntries(['screen', 'album', 'novel'].map(category =>
       [category, entries.filter(entry => entry.category === category).length])),
+    coverage: Object.fromEntries(['screen', 'album', 'novel'].map(category => {
+      const rows = entries.filter(entry => entry.category === category);
+      return [category, {
+        target: 10000, records: rows.length,
+        chineseLabelled: rows.filter(entry => entry.language === '中文').length,
+        sourced: rows.filter(entry => entry.identification !== 'pending').length,
+        linkedWorkImages: rows.filter(entry => entry.images?.length).length,
+        locallyConfigured: rows.filter(entry => bindings[entry.id]).length,
+        preciseWorkStyleValidated: 0,
+      }];
+    })),
     generation: {localFonts: true, suppliedSamples: 'experimental', preciseWorkStyleModel: 'not_trained'},
   };
 }
@@ -133,6 +150,7 @@ function generate({title, reference_id, local_font, samples, base_font = 'Songti
   const refs = samples ? Object.keys(samples) : [];
   if (refs.some(char => Array.from(char).length !== 1 || /\s/u.test(char))) throw Error('Each sample key must be one character');
   const rendered = nativeMasks(local_font || base_font, [...chars, ...refs]);
+  let cell = 96;
   let predictions = chars.map(char => rendered.masks[char]);
   if (samples) {
     const images = refs.map(char => {
@@ -144,27 +162,134 @@ function generate({title, reference_id, local_font, samples, base_font = 'Songti
     const pairs = images.map((image, i) => [rendered.masks[refs[i]], align(image, scale)]);
     const fitted = model.fit(pairs);
     const known = new Map(refs.map((char, i) => [char, pairs[i][1]]));
-    predictions = chars.map(char => known.get(char) || model.predict(rendered.masks[char], fitted));
+    const profile = surface.profile(images);
+    cell = surface.side;
+    predictions = chars.map(char => {
+      if (!known.has(char)) return surface.transfer(model.predict(rendered.masks[char], fitted), profile);
+      const image = images[refs.indexOf(char)], box = image.box;
+      const scale = (cell - 20) / Math.max(box.width, box.height);
+      const mask = new Uint8Array(cell * cell);
+      for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+        const xx = Math.floor((x - cell / 2) / scale + box.x + box.width / 2);
+        const yy = Math.floor((y - cell / 2) / scale + box.y + box.height / 2);
+        if (xx >= 0 && yy >= 0 && xx < image.width && yy < image.height) mask[y * cell + x] = image.alpha[yy * image.width + xx];
+      }
+      return mask;
+    });
   }
-  const width = 96 * chars.length, rgba = new Uint8Array(width * 96 * 4);
+  const width = cell * chars.length, rgba = new Uint8Array(width * cell * 4);
   const rgb = [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16));
   predictions.forEach((mask, column) => {
     mask.forEach((alpha, index) => {
-      const pixel = (Math.floor(index / 96) * width + column * 96 + index % 96) * 4;
+      const pixel = (Math.floor(index / cell) * width + column * cell + index % cell) * 4;
       rgba.set([...rgb, alpha], pixel);
     });
   });
   const id = crypto.randomUUID();
   fs.mkdirSync(outputRoot, {recursive: true});
   const output = path.join(outputRoot, id + '.png');
-  fs.writeFileSync(output, png.encode(width, 96, rgba), {flag: 'wx'});
+  fs.writeFileSync(output, png.encode(width, cell, rgba), {flag: 'wx'});
   const result = {status: samples ? 'experimental_candidate' : 'rendered_local_font', title,
-    referenceId: reference?.id || null, referenceEdition: reference?.edition || null,
-    font: rendered.font, width, height: 96, output,
+    referenceId: reference?.id || null, referenceEdition: (reference && assetBindings()[reference.id]?.edition) || reference?.edition || null,
+    font: rendered.font, width, height: cell, output,
     quality: samples ? 'requires_glyph_and_style_review' : 'existing_font_glyphs',
-    referenceTypefaceVerified: false, model: samples ? 'experimental_contour_fit' : 'local_font',
+    referenceTypefaceVerified: false, model: samples ? 'experimental_contour_and_sample_surface' : 'local_font',
     characters: chars.map(char => ({character: char, method: !samples ? 'font_glyph' : refs.includes(char) ? 'supplied_sample' : 'inferred_candidate'}))};
   fs.writeFileSync(path.join(outputRoot, id + '.json'), JSON.stringify(result, null, 2));
   return result;
 }
-module.exports = {search, getReference, stats, recommend, generate};
+function registerAssets({reference_id, edition, local_font, samples, base_font = 'Songti SC'} = {}) {
+  const record = getReference(reference_id);
+  if (typeof edition !== 'string' || !edition.trim() || edition.length > 200) throw Error('Specify the actual reference edition');
+  if (Boolean(local_font) === Boolean(samples)) throw Error('Provide local_font or samples');
+  if (samples) {
+    if (typeof samples !== 'object' || Array.isArray(samples) || !Object.keys(samples).length || Object.keys(samples).length > 12) throw Error('Provide 1–12 single-character samples');
+    for (const [char, file] of Object.entries(samples)) {
+      if (Array.from(char).length !== 1 || /\s/u.test(char)) throw Error('Each sample key must be one character');
+      const image = png.decode(readFile(file));
+      bounds(image.alpha, image.width, image.height);
+    }
+    nativeMasks(base_font, Object.keys(samples));
+  } else nativeMasks(local_font, Array.from(record.language === '中文' ? '永' : 'A'));
+  fs.mkdirSync(outputRoot, {recursive: true});
+  const lock = path.join(outputRoot, 'bindings.lock');
+  const handle = fs.openSync(lock, 'wx');
+  const file = path.join(outputRoot, 'bindings.json');
+  try {
+    const bindings = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    bindings[reference_id] = {edition, ...(local_font ? {local_font} : {samples, base_font})};
+    const temporary = path.join(outputRoot, 'bindings-' + crypto.randomUUID() + '.tmp');
+    fs.writeFileSync(temporary, JSON.stringify(bindings, null, 2));
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.closeSync(handle);
+    fs.unlinkSync(lock);
+  }
+  return {referenceId: reference_id, edition, assetStatus: 'configured_local',
+    generationStatus: samples ? 'experimental_samples_configured' : 'local_font_configured',
+    referenceTypefaceVerified: false};
+}
+function inspectImage({file, title} = {}) {
+  if (typeof title !== 'string' || !title.trim() || title.length > 200) throw Error('Specify the title printed in the reference');
+  const result = inspectNative(file, false);
+  const normalize = value => value.normalize('NFKC').replace(/[\p{Punctuation}\p{Separator}]/gu, '').toLowerCase();
+  const wanted = normalize(title);
+  const matches = result.regions.filter(region => wanted && normalize(region.text).includes(wanted));
+  return {...result, title, titleRegions: matches, status: matches.length ? 'title_region_candidate' : 'needs_manual_selection', glyphStyleVerified: false};
+}
+function inspectNative(file, pixels) {
+  readFile(file);
+  const executable = path.resolve(process.env.GFI_IMAGE_INSPECTOR || path.join(__dirname, 'bin/native-inspect'));
+  if (!fs.existsSync(executable)) throw Error('Build native-inspect as described in README.md');
+  const run = spawnSync(executable, [], {input: JSON.stringify({file, pixels}), encoding: 'utf8', timeout: 60000, maxBuffer: 12 * 1024 * 1024});
+  if (run.error || run.status !== 0) throw Error(run.stderr?.trim() || 'Local image inspection failed');
+  return JSON.parse(run.stdout);
+}
+function extractSamples({file, boxes, foreground, background} = {}) {
+  if (!Array.isArray(boxes) || !boxes.length || boxes.length > 12) throw Error('Provide 1–12 glyph boxes');
+  const chars = new Set();
+  for (const box of boxes) {
+    if (!box || typeof box.char !== 'string' || Array.from(box.char).length !== 1 || /\s/u.test(box.char) || chars.has(box.char)) throw Error('Label each box with a distinct character');
+    chars.add(box.char);
+    if (![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.x < 0 || box.y < 0 ||
+        box.width <= 0 || box.height <= 0 || box.x + box.width > 1 || box.y + box.height > 1) throw Error('Use normalized top-left glyph boxes');
+  }
+  const rgb = hex => {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) throw Error('Specify foreground and background as #RRGGBB');
+    return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  };
+  const fg = rgb(foreground), bg = rgb(background);
+  const direction = fg.map((v, i) => v - bg[i]);
+  const contrast = direction.reduce((sum, v) => sum + v * v, 0);
+  if (contrast < 900) throw Error('Reference colors are too similar');
+  const image = inspectNative(file, true);
+  const data = Buffer.from(image.rgba, 'base64');
+  const candidates = boxes.map(box => {
+    const left = Math.floor(box.x * image.width), top = Math.floor(box.y * image.height);
+    const width = Math.ceil((box.x + box.width) * image.width) - left;
+    const height = Math.ceil((box.y + box.height) * image.height) - top;
+    const rgba = Buffer.alloc(width * height * 4, 255);
+    let ink = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const p = ((top + y) * image.width + left + x) * 4;
+      const opacity = data[p + 3] / 255;
+      let projection = 0;
+      for (let k = 0; k < 3; k++) projection += (data[p + k] - opacity * bg[k]) * direction[k];
+      const alpha = Math.round(255 * Math.max(0, Math.min(opacity, (projection / contrast - .24 * opacity) * 2.5)));
+      rgba[(y * width + x) * 4 + 3] = alpha;
+      if (alpha >= 32) ink++;
+    }
+    if (!ink || ink === width * height) throw Error('Box lacks separable ink and background: ' + box.char);
+    return [box.char, png.encode(width, height, rgba)];
+  });
+  const dir = path.join(outputRoot, 'samples', crypto.randomUUID());
+  fs.mkdirSync(dir, {recursive: true});
+  const samples = {};
+  for (const [i, [char, bytes]] of candidates.entries()) {
+    const destination = path.join(dir, i + '.png');
+    fs.writeFileSync(destination, bytes, {flag: 'wx'});
+    samples[char] = destination;
+  }
+  return {status: 'review_extracted_samples', samples, boxes, foreground, background, glyphStyleVerified: false};
+}
+module.exports = {search, getReference, stats, recommend, generate, registerAssets, inspectImage, extractSamples};

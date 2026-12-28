@@ -58,21 +58,55 @@ for (const record of entries) {
   record.typefaceKey = record.typeface ? record.typeface.normalize('NFKC').trim().toLowerCase() : null;
 }
 
-for (const folder of ['collection', 'collection-expanded']) {
+const byEntity = new Map(entries.flatMap(entry => entry.sources
+  .filter(source => /wikidata\.org\/wiki\/Q\d+$/.test(source))
+  .map(source => [entry.category + ':' + source.split('/').pop(), entry])));
+const folders = ['collection', 'collection-expanded', 'collection-images', 'collection-wide', 'collection-covers', 'collection-zh-books', 'collection-zh-albums'];
+// The published shards are the checkpoint for installations without raw download caches.
+const previousManifest = path.join(__dirname, 'data/references.json');
+if (fs.existsSync(previousManifest)) {
+  const previous = JSON.parse(fs.readFileSync(previousManifest));
+  const seed = new Map(entries.map(row => [row.id, row]));
+  for (const file of previous.shards || []) {
+    for (const row of JSON.parse(fs.readFileSync(path.join(__dirname, 'data', file)))) {
+      if (seed.has(row.id)) {
+        const existing = seed.get(row.id);
+        for (const field of ['images','isbns','languageIds']) {
+          if (row[field]?.length) existing[field] = [...new Set([...(existing[field] || []), ...row[field]])];
+        }
+        if (!existing.language && row.language) {
+          existing.language = row.language;
+          existing.languageBasis = row.languageBasis;
+        }
+      } else {
+        entries.push(row);
+        seed.set(row.id, row);
+        byEntity.set(row.category + ':' + row.id.slice(row.category.length + 1).replace(/^wd-/, ''), row);
+      }
+    }
+  }
+}
+for (const folder of folders) {
   const directory = path.join(__dirname, folder);
   if (!fs.existsSync(directory)) continue;
   for (const file of fs.readdirSync(directory).sort()) {
     if (!file.endsWith('.json') || file.endsWith('-state.json')) continue;
     const rows = JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8'));
     for (const row of rows) {
-      const existing = entries.find(entry => entry.id === row.id && entry.category === row.category);
+      const entityKey = row.category + ':' + row.id.replace(/^wd-/, '');
+      const existing = byEntity.get(entityKey);
       if (existing) {
-        existing.images = [...new Set([...(existing.images || []), ...(row.images || [])])];
-        existing.isbns = [...new Set([...(existing.isbns || []), ...(row.isbns || [])])];
-        existing.languageIds = [...new Set([...(existing.languageIds || []), ...(row.languageIds || [])])];
-        if (!existing.language && row.language) existing.language = row.language;
+        for (const field of ['images','isbns','languageIds']) {
+          if (row[field]?.length) existing[field] = [...new Set([...(existing[field] || []), ...row[field]])];
+        }
+        if (!existing.language && row.language) {
+          existing.language = row.language;
+          existing.languageBasis = row.languageBasis;
+        }
       } else {
-        entries.push({...row, id: row.category + '-' + row.id});
+        const imported = {...row, id: row.category + '-' + row.id};
+        entries.push(imported);
+        byEntity.set(entityKey, imported);
       }
     }
   }
@@ -86,7 +120,30 @@ for (let offset = 0; offset < unique.length; offset += 100) {
   fs.writeFileSync(path.join(__dirname, 'data', name), JSON.stringify(unique.slice(offset, offset + 100)) + '\n');
   shards.push(name);
 }
-const catalog = {schemaVersion: 2, shards, targets: {screen: 10000, album: 10000, novel: 10000}};
+const index = unique.map((record, i) => ({
+  id: record.id, title: record.title, alternate: record.alternate || '',
+  category: record.category, language: record.language, typeface: record.typeface,
+  sourced: record.identification !== 'pending', hasImage: Boolean(record.images?.length),
+  shard: shards[Math.floor(i / 100)],
+}));
+const indexes = {};
+fs.mkdirSync(path.join(__dirname, 'data/index'), {recursive:true});
+for (const category of ['screen','album','novel']) {
+  const rows = index.filter(row => row.category === category);
+  indexes[category] = [];
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    const name = 'index/' + category + '-' + offset / 500 + '.json';
+    fs.writeFileSync(path.join(__dirname, 'data', name), JSON.stringify(rows.slice(offset, offset + 500)));
+    indexes[category].push(name);
+  }
+}
+const coverage = Object.fromEntries(['screen', 'album', 'novel'].map(category => {
+  const records = unique.filter(record => record.category === category);
+  return [category, {records: records.length, chinese: records.filter(record => record.language === '中文').length,
+    linkedImages: records.filter(record => record.images?.length).length,
+    sourced: records.filter(record => record.identification !== 'pending').length, target: 10000}];
+}));
+const catalog = {schemaVersion: 3, shards, indexes, coverage, targets: {screen: 10000, album: 10000, novel: 10000}};
 fs.writeFileSync(path.join(__dirname, 'data/references.json'), JSON.stringify(catalog, null, 2) + '\n');
 console.log(JSON.stringify({
   works: unique.length,
