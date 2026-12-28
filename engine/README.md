@@ -121,3 +121,21 @@ swiftc -module-cache-path /private/tmp/gfi-swift-cache native-inspect.swift -o b
 ```
 
 inspect_reference_image 接收本地图片绝对路径和参考标题，返回文本区域与候选标题框。复杂艺术字可能返回 needs_manual_selection。macOS Vision 需要能访问本机识别资源的运行环境。识别到文字只用于辅助框选，仍需检查标题内容、样本边缘和字形风格。
+
+### 批量绑定海报字样
+
+`prepare-assets.cjs` 按作品 ID 批量执行“提取单字样本 + 绑定版次”。任务文件使用 `reference_id`，不需要再次输入片名；每个任务提供海报路径、前景/背景色和 1–12 个归一化字框。示例见 `asset-tasks.example.json`。
+
+```bash
+node prepare-assets.cjs --manifest asset-tasks.example.json --report artifacts/asset-import-report.json
+```
+
+样本绑定后，`generate_title` 可以只传 `reference_id` 和新标题。样本结果仍标记为实验性，发布前需检查边缘、纹理和具体版次。
+
+有公开图片链接的记录可以先批量下载，不需要输入电影名称：
+
+```bash
+node download-reference-images.cjs --category screen --limit 50 --out artifacts/reference-images
+```
+
+下载报告会保留来源 URL 和 SHA-256，便于复核具体海报版次。下载后的图片再进入 `prepare-assets.cjs` 提取字样。

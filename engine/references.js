@@ -16,6 +16,34 @@
       return url.href;
     } catch { return null; }
   }
+  function assetStatus(record) {
+    if (record.assetStatus === 'configured_local' || record.assetStatus === 'imported') {
+      return {
+        label: '已绑定本地字形 · 可生成候选',
+        note: '这条记录已经有本地字体或参考字样，可以直接进入新字推导。',
+        action: '制作新标题'
+      };
+    }
+    if (record.typeface) {
+      return {
+        label: '已识别字体 · 需要授权或本地字体',
+        note: '已记录字体名称，但仓库没有自动分发该字体文件。获得授权或提供本地字体后才能生成。',
+        action: '提取参考字后制作'
+      };
+    }
+    if (record.images?.length) {
+      return {
+        label: '有海报/封面参考 · 需要提取字样',
+        note: '这条记录只有作品图片，尚未绑定字形资产。先从图片中框选 1–12 个干净字样，再推导新标题。',
+        action: '提取参考字后制作'
+      };
+    }
+    return {
+      label: '仅作品资料 · 暂不可生成',
+      note: '目前只有作品和分类资料，没有可用于推导的字体文件或参考字样。',
+      action: '查看作品资料'
+    };
+  }
   async function shard(file) {
     if (!cache.has(file)) cache.set(file, fetch('data/' + file).then(response => {
       if (!response.ok) throw Error('目录分片加载失败');
@@ -48,7 +76,8 @@
         const record = map.get(item.id);
         const card = make('article');
         card.append(make('h2', record.title), make('p', record.edition));
-        const label = make('p', record.typeface ? '资料识别字体 · ' + record.typeface : '字标字体待核实');
+        const availability = assetStatus(record);
+        const label = make('p', availability.label + (record.typeface ? ' · ' + record.typeface : ''));
         label.className = 'badge';
         card.append(label, make('p', record.description));
         const actions = make('div'); actions.className = 'actions';
@@ -70,10 +99,10 @@
           };
           actions.append(preview);
         }
-        const studio = make('a', '用这部作品制作标题');
+        const studio = make('a', availability.action);
         studio.href = '../lettering-extractor.html?' + new URLSearchParams({ref:record.id, shard:item.shard});
         actions.append(studio);
-        card.append(actions, make('p', '新字推导需先提取参考字样'));
+        card.append(actions, make('p', availability.note));
         by('grid').append(card);
       }
       by('status').textContent = '显示 ' + selected.length + ' / ' + records.length + ' 条。作品图片中的字标、具体版次和可生成能力需逐条核实。';

@@ -8,6 +8,9 @@ const category = {type: 'string', enum: ['screen', 'album', 'novel']};
 const object = (properties, required = []) => ({type: 'object', properties, required, additionalProperties: false});
 const tools = [
   {name: 'reference_stats', description: 'Inspect real reference coverage and current generation capability.', inputSchema: object({})},
+  {name: 'reference_asset_queue', description: 'List the automatic asset preparation queue. Records are classified as directly bindable, ready for poster sample extraction, or missing a source asset.', inputSchema: object({
+    category, action: string, limit: {type: 'integer', minimum: 1, maximum: 200},
+  })},
   {name: 'search_references', description: 'Find film/TV title, album title and novel cover references by work name, typeface or tag. Every result includes edition, evidence and asset availability.', inputSchema: object({
     query: string, category, limit: {type: 'integer', minimum: 1, maximum: 50}, sourced_only: {type: 'boolean'},
   })},
@@ -27,6 +30,12 @@ const tools = [
     reference_id: string, edition: string, local_font: string, base_font: string,
     samples: {type: 'object', minProperties: 1, maxProperties: 12, additionalProperties: string},
   }, ['reference_id', 'edition'])},
+  {name: 'prepare_reference_asset', description: 'One-step poster workflow: extract labeled transparent glyph samples from a supplied local poster and bind them to a work edition for later new-title generation. Review the samples before publishing.', inputSchema: object({
+    reference_id: string, edition: string, file: string, foreground: string, background: string, base_font: string,
+    boxes: {type: 'array', minItems: 1, maxItems: 12, items: object({
+      char: string, x: {type:'number'}, y: {type:'number'}, width: {type:'number'}, height: {type:'number'}
+    }, ['char', 'x', 'y', 'width', 'height'])},
+  }, ['reference_id', 'edition', 'file', 'foreground', 'background', 'boxes'])},
   {name: 'generate_title', description: 'Create a local transparent PNG using an installed font or experimental inference from single-character PNG samples. A reference id alone may require assets. Preserve status and quality fields when presenting results.', inputSchema: object({
     title: string, reference_id: string, local_font: string, base_font: string, color: string,
     samples: {type: 'object', minProperties: 1, maxProperties: 12, additionalProperties: string},
@@ -34,7 +43,7 @@ const tools = [
 ];
 for (const tool of tools) {
   tool.annotations = {
-    readOnlyHint: !['generate_title', 'register_reference_assets', 'extract_reference_samples'].includes(tool.name),
+    readOnlyHint: !['generate_title', 'register_reference_assets', 'prepare_reference_asset', 'extract_reference_samples'].includes(tool.name),
     destructiveHint: false,
     openWorldHint: false,
   };
@@ -65,11 +74,13 @@ function dispatch(message) {
   try {
     const handlers = {
       reference_stats: () => engine.stats(),
+      reference_asset_queue: () => engine.assetQueue(args),
       search_references: () => engine.search(args),
       get_reference: () => engine.getReference(args.id),
       recommend_title: () => engine.recommend(args),
       generate_title: () => engine.generate(args),
       register_reference_assets: () => engine.registerAssets(args),
+      prepare_reference_asset: () => engine.prepareReferenceAsset(args),
       extract_reference_samples: () => engine.extractSamples(args),
       inspect_reference_image: () => engine.inspectImage(args),
     };

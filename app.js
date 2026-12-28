@@ -210,14 +210,15 @@ $('recommend').onclick=()=>{
   const explicit=TitleStyles.styles[$('matchWork').value];
   const automatic=Object.values(TitleStyles.styles)
    .filter(style=>style.board===$('matchDomain').value&&style.moods.includes(match.mood))
-   .sort((a,b)=>a.id===('blossoms-gold')?-1:b.id===('blossoms-gold')?1:0)[0];
-  const style=explicit,workText=text||style?.example;
+   .sort((a,b)=>(a.source==='image_analysis'?0:1)-(b.source==='image_analysis'?0:1)||a.id.localeCompare(b.id))[0];
+  // A manually selected style wins. Otherwise the image-derived style is actually used.
+  const style=explicit||automatic,workText=text||style?.example;
   const styleFont=style&&TitleStyles.chooseFont(style,coverBoards[style.board].fonts,workText,FontCatalog);
   let plan=null;
   if(styleFont){
    const region=match.analysis.regions[0];
    plan={font:styleFont,text:workText,weight:fontWeightFor(styleFont,style.weight),tracking:style.tracking,
-    direction:style.direction,titleStyle:style.id,x:region.x,y:region.y,color:region.color==='#17191d'?'#3d2a24':style.id==='novel-brush'?'#f5e4c3':style.color,mood:match.mood};
+    direction:style.direction,titleStyle:style.id,x:region.x,y:region.y,color:style.source==='image_analysis'?region.color:(region.color==='#17191d'?'#3d2a24':style.id==='novel-brush'?'#f5e4c3':style.color),mood:match.mood};
    match.results=[plan,...match.results.filter(item=>item.font!==styleFont)].slice(0,6);
   }
   $('suggestions').replaceChildren();$('dismissRecommend').hidden=false;$('recommendAgain').hidden=!match.results.length;
@@ -255,7 +256,7 @@ $('recommend').onclick=()=>{
    const derive=document.createElement('button');derive.type='button';derive.textContent='推导新字';
    derive.onclick=()=>preset?GlyphWorkbench.useStyle(preset.id,s.text):GlyphWorkbench.useFont(s.font,s.text);
    meta.append(name,edit,derive);card.append(stage,meta);
-   const reason=document.createElement('p');reason.className='notice';reason.textContent=(preset?'原创风格方案 · 基础字体 '+s.font.name:s.font.style+' · '+s.mood+' 风格建议')+' · 已检查标题字符覆盖';card.append(reason);
+   const reason=document.createElement('p');reason.className='notice';reason.textContent=(preset?(preset.source==='image_analysis'?'画面分析方案 · 基础字体 ':'原创风格方案 · 基础字体 ')+s.font.name:s.font.style+' · '+s.mood+' 风格建议')+' · 已检查标题字符覆盖';card.append(reason);
    const feedback=document.createElement('div');feedback.className='suggestionFeedback';
    const buttons=[];
    for(const [label,value] of [['喜欢',1],['少推荐',-1]]){

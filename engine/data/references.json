@@ -411,7 +411,8 @@
     "reference-shards/0407.json",
     "reference-shards/0408.json",
     "reference-shards/0409.json",
-    "reference-shards/0410.json"
+    "reference-shards/0410.json",
+    "reference-shards/0411.json"
   ],
   "indexes": {
     "screen": [
@@ -506,8 +507,8 @@
   },
   "coverage": {
     "screen": {
-      "records": 13916,
-      "chinese": 2045,
+      "records": 13964,
+      "chinese": 2093,
       "linkedImages": 10025,
       "sourced": 33,
       "target": 10000

@@ -1,0 +1,16 @@
+[
+  {
+    "reference_id": "zh-film-priority-隐入尘烟",
+    "edition": "官方海报版 · 待复核",
+    "file": "/absolute/path/to/poster.jpg",
+    "foreground": "#ffffff",
+    "background": "#2d526b",
+    "base_font": "Songti SC",
+    "boxes": [
+      {"char": "隐", "x": 0.18, "y": 0.08, "width": 0.16, "height": 0.18},
+      {"char": "入", "x": 0.35, "y": 0.08, "width": 0.16, "height": 0.18},
+      {"char": "尘", "x": 0.52, "y": 0.08, "width": 0.16, "height": 0.18},
+      {"char": "烟", "x": 0.69, "y": 0.08, "width": 0.16, "height": 0.18}
+    ]
+  }
+]

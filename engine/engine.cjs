@@ -47,16 +47,30 @@ function assetBindings() {
   if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) throw Error('Invalid asset bindings');
   return bindings;
 }
+function assetQueue({category, action, limit = 50} = {}) {
+  if (category && !['screen', 'album', 'novel'].includes(category)) throw Error('Unknown category');
+  if (action && !['bind_local_font', 'extract_reference_samples', 'request_source_asset'].includes(action)) throw Error('Unknown asset action');
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw Error('Limit must be 1–200');
+  const file = path.join(__dirname, 'data/asset-queue.json');
+  if (!fs.existsSync(file)) return {total: 0, summary: {}, items: []};
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const items = data.queue.filter(item => (!category || item.category === category) && (!action || item.action === action));
+  return {total: items.length, summary: data.summary, items: items.slice(0, limit)};
+}
 function getReference(id) {
   const record = catalog.entries.find(entry => entry.id === id);
   if (!record) throw Error('Unknown reference id');
   const binding = assetBindings()[id];
   if (!binding) return record;
-  return {...record, assetStatus: 'configured_local', generationStatus: binding.local_font ? 'local_font_configured' : 'experimental_samples_configured'};
+  return {...record, assetStatus: 'configured_local', generationStatus: binding.local_font ? 'local_font_configured' : 'experimental_samples_configured',
+    assetType: binding.local_font ? 'local_font' : 'glyph_samples', callable: true,
+    generationMode: binding.local_font ? 'local_font' : 'sample_transfer'};
 }
 function stats() {
   const entries = catalog.entries;
   const bindings = assetBindings();
+  const queueFile = path.join(__dirname, 'data/asset-queue.json');
+  const queue = fs.existsSync(queueFile) ? JSON.parse(fs.readFileSync(queueFile, 'utf8')) : null;
   return {
     totalWorksAndEditions: entries.length,
     sourcedReferences: entries.filter(entry => entry.identification !== 'pending').length,
@@ -76,6 +90,7 @@ function stats() {
       }];
     })),
     generation: {localFonts: true, suppliedSamples: 'experimental', preciseWorkStyleModel: 'not_trained'},
+    assetQueue: queue ? {total: queue.total, ...queue.summary} : {total: 0},
   };
 }
 function recommend({title, brief = '', category = 'screen', reference_id} = {}) {
@@ -227,7 +242,21 @@ function registerAssets({reference_id, edition, local_font, samples, base_font =
   }
   return {referenceId: reference_id, edition, assetStatus: 'configured_local',
     generationStatus: samples ? 'experimental_samples_configured' : 'local_font_configured',
-    referenceTypefaceVerified: false};
+    assetType: samples ? 'glyph_samples' : 'local_font', callable: true,
+    generationMode: samples ? 'sample_transfer' : 'local_font', referenceTypefaceVerified: false};
+}
+function prepareReferenceAsset({reference_id, edition, file, boxes, foreground, background, base_font = 'Songti SC'} = {}) {
+  if (typeof file !== 'string' || !file) throw Error('Specify a local poster or cover file');
+  const extraction = extractSamples({file, boxes, foreground, background});
+  const binding = registerAssets({reference_id, edition, samples: extraction.samples, base_font});
+  return {
+    ...binding,
+    extractionStatus: extraction.status,
+    samples: extraction.samples,
+    glyphCount: Object.keys(extraction.samples).length,
+    reviewRequired: true,
+    quality: 'experimental_samples_require_review',
+  };
 }
 function inspectImage({file, title} = {}) {
   if (typeof title !== 'string' || !title.trim() || title.length > 200) throw Error('Specify the title printed in the reference');
@@ -292,4 +321,4 @@ function extractSamples({file, boxes, foreground, background} = {}) {
   }
   return {status: 'review_extracted_samples', samples, boxes, foreground, background, glyphStyleVerified: false};
 }
-module.exports = {search, getReference, stats, recommend, generate, registerAssets, inspectImage, extractSamples};
+module.exports = {search, getReference, stats, assetQueue, recommend, generate, registerAssets, prepareReferenceAsset, inspectImage, extractSamples};
