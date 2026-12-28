@@ -208,7 +208,9 @@ $('recommend').onclick=()=>{
   const match=ImageMatch.suggest(image,board?.fonts||fonts,samples,lang,$('matchMood').value||$('mood').value,
    text,recommendRound,window.CreatorScene?.get(image),board);
   const explicit=TitleStyles.styles[$('matchWork').value];
-  const automatic=Object.values(TitleStyles.styles).find(style=>style.board===$('matchDomain').value&&style.moods.includes(match.mood));
+  const automatic=Object.values(TitleStyles.styles)
+   .filter(style=>style.board===$('matchDomain').value&&style.moods.includes(match.mood))
+   .sort((a,b)=>a.id===('blossoms-gold')?-1:b.id===('blossoms-gold')?1:0)[0];
   const style=explicit||automatic,workText=text||style?.example;
   const styleFont=style&&TitleStyles.chooseFont(style,coverBoards[style.board].fonts,workText,FontCatalog);
   let plan=null;
@@ -238,7 +240,13 @@ $('recommend').onclick=()=>{
    }else{
     const title=document.createElement('span');title.textContent=s.text;title.dir='auto';
     title.style.fontFamily='"'+s.font.name+'",serif';title.style.color=s.color;
-    title.style.left=s.x+'%';title.style.top=s.y+'%';stage.append(title);
+    title.style.left=s.x+'%';title.style.top=s.y+'%';
+    title.style.fontSize=(6.25*(s.size||1))+'cqw';
+    title.style.letterSpacing=(Math.round(3*(s.tracking||1)))+'px';
+    title.style.textShadow=s.shadow||'none';
+    title.style.textAlign=s.align||'center';
+    title.style.transform=s.align==='left'?'translateY(-50%)':s.align==='right'?'translate(-100%,-50%)':'translate(-50%,-50%)';
+    stage.append(title);
    }
    const meta=document.createElement('div');meta.className='meta';
    const name=document.createElement('strong');name.textContent=preset?preset.label+' · 《'+preset.reference+'》灵感':s.font.name+' · '+s.font.style;

@@ -23,7 +23,7 @@ function analyze(image,ratio=[16,9]){
    }
   const mean=s/n,variance=Math.max(0,sq/n-mean*mean);
   const light=mean<.52,contrast=light?(.92-mean):(mean-.08);
-  regions.push({x:Math.round(x*100),y:Math.round(y*100),color:light?'#f5e4c3':'#17191d',score:contrast-1.6*Math.sqrt(variance)-.08*Math.abs(x-.5)});
+  regions.push({x:Math.round(x*100),y:Math.round(y*100),mean,variance,edge:Math.sqrt(variance),color:light?'#f5e4c3':'#17191d',score:contrast-1.6*Math.sqrt(variance)-.08*Math.abs(x-.5)});
  }
  regions.sort((a,b)=>b.score-a.score);
  return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
@@ -61,7 +61,23 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
   candidates.sort((a,b)=>(b.score-2*(used.get(b.font.style)||0))-(a.score-2*(used.get(a.font.style)||0)));
   const {font:f,text}=candidates.shift();used.set(f.style,(used.get(f.style)||0)+1);
   const region=a.regions[Math.min(Math.floor(result.length/2),a.regions.length-1)];
-  result.push({font:f,text,x:region.x,y:region.y,color:region.color,mood});
+  const dark = region.mean < .48;
+  const palette = dark
+    ? ['#f6e3b0', '#e8b86a', '#f5f0df', '#d9e8e9', '#f2c3a0', '#ffffff']
+    : ['#171a20', '#34251f', '#193b55', '#50213b', '#283b2d', '#121212'];
+  const variants = [
+    {align:'center', size:1, tracking:1},
+    {align:'left', size:.82, tracking:1.15},
+    {align:'center', size:.72, tracking:1.35},
+    {align:'right', size:.9, tracking:.9},
+    {align:'center', size:.62, tracking:1.6},
+    {align:'left', size:.76, tracking:.78},
+  ];
+  const variant = variants[result.length % variants.length];
+  const color = palette[result.length % palette.length];
+  result.push({font:f,text,x:region.x,y:region.y,color,mood,align:variant.align,
+    size:variant.size, tracking:variant.tracking, contrast:dark?'light-on-dark':'dark-on-light',
+    shadow:dark?'0 2px 10px #000b':'0 1px 8px #fff8'});
  }
  return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),results:result};
 }
