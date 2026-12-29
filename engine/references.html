@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作品字标参考库 · 全球字体索引</title>
+<link rel="stylesheet" href="references.css">
+</head>
+<body>
+<header><a href="../index.html">全球字体索引</a><h1>作品字标参考库</h1>
+<p>查看具体作品、图片来源和字体资料，准备自己的新标题。</p></header>
+<main>
+<div class="filters">
+<label>板块<select id="category"><option value="screen">影视剧</option><option value="album">音乐专辑</option><option value="novel">小说</option></select></label>
+<label>搜索作品或字体<input id="query" type="search" placeholder="作品名、英文名、字体名"></label>
+<label><input id="chinese" type="checkbox">中文资料</label>
+<label><input id="withImage" type="checkbox">有作品图片</label>
+<label><input id="sourced" type="checkbox">有设计或字体出处</label>
+</div>
+<p id="coverage"></p><p id="status" role="status">正在读取目录…</p>
+<div id="grid"></div><button id="more" hidden>显示更多</button>
+</main>
+<script src="references.js"></script>
+</body></html>

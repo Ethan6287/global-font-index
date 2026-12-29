@@ -1,5 +1,20 @@
 (function (root) {
   const styles = {
+    'screen-image-editorial': {
+      board: 'screen', label: '画面自适应', reference: '当前画面', example: '动静等观',
+      fonts: ['Noto Sans SC', 'Noto Serif SC'], weight: 500, color: '#1d344f',
+      background: '#d9e4f4', tracking: 7, moods: ['现代', '文艺', '浪漫'],
+      source: 'image_analysis',
+      description: '根据画面留白、主体位置和明暗关系自动决定字色、字距和标题位置，不套用具体影视作品字形。',
+    },
+    'screen-image-contrast': {
+      board: 'screen', label: '画面对比', reference: '当前画面', example: '动静等观',
+      fonts: ['Noto Sans SC'], weight: 700, color: '#f5f0df',
+      background: '#17191d', tracking: 5,
+      moods: ['历史', '武侠', '科幻', '动作', '悬疑', '恐怖', '复古', '迷幻'],
+      source: 'image_analysis',
+      description: '针对高反差或主体复杂画面，优先选择安全留白区，并让标题颜色与局部背景保持清晰对比。',
+    },
     'blossoms-gold': {
       board: 'screen', label: '金色几何', reference: '繁花', example: '动静等观',
       fonts: ['Noto Sans SC', 'Noto Sans TC', 'Cinzel'], weight: 900, color: '#dbad59',

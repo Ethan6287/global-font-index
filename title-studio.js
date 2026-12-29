@@ -1,8 +1,9 @@
 (function(){
   const $=id=>document.getElementById(id),preview=$('newPreview');
-  let reference=null,localFace=null,localName='',version=0;
+  let reference=null,localFace=null,localName='',version=0,worker=null;
   const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
   function clear(){
+    if(worker){worker.terminate();worker=null;}
     version++;preview.width=800;preview.height=160;
     $('saveTitle').disabled=true;
   }
@@ -20,7 +21,7 @@
   });
   for(const [id,out] of [['tracking','trackingVal'],['strength','strengthVal']])
     $(id).oninput=()=>{$(out).value=$(id).value;clear()};
-  for(const id of ['newText','baseFont','newDirection','decoration'])$(id).oninput=clear;
+  for(const id of ['newText','baseFont','newDirection','decoration','sampleText','sampleDirection'])$(id).oninput=clear;
   $('fontFile').onchange=async()=>{
     const file=$('fontFile').files[0];if(!file)return;
     try{
@@ -46,16 +47,73 @@
     let h=(Math.imul(x+19,374761393)^Math.imul(y+7,668265263))>>>0;
     h=Math.imul(h^(h>>>13),1274126177)>>>0;return (h^(h>>>16))>>>0;
   }
+  function infer(font,text,v) {
+    const labels=Array.from($('sampleText').value.trim());
+    if(!labels.length||labels.length>12||labels.some(c=>/\s/u.test(c)))throw Error('请输入提取区域内的 1–12 个原字，按画面顺序填写。');
+    if(Array.from(text).length>40||/\s/u.test(text))throw Error('请输入 1–40 个连续标题字。');
+    const vertical=$('sampleDirection').value==='vertical',samples=[],colors=[0,0,0];
+    let count=0;
+    const ctx=reference.getContext('2d',{willReadFrequently:true});
+    labels.forEach((char,i)=>{
+      const length=vertical?reference.height:reference.width;
+      const start=Math.round(i*length/labels.length),end=Math.round((i+1)*length/labels.length);
+      const width=vertical?reference.width:end-start,height=vertical?end-start:reference.height;
+      if(!width||!height)throw Error('参考图太小，请重新框选。');
+      const pixels=ctx.getImageData(vertical?0:start,vertical?start:0,width,height).data;
+      const alpha=new Uint8Array(width*height);
+      let left=width,top=height,right=-1,bottom=-1;
+      for(let n=0;n<alpha.length;n++){
+        alpha[n]=pixels[4*n+3];if(alpha[n]<48)continue;
+        const x=n%width,y=Math.floor(n/width);
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        for(let c=0;c<3;c++)colors[c]+=pixels[4*n+c];count++;
+      }
+      if(right<0)throw Error('“'+char+'”所在区域没有提取到笔画，请调整框选或排列方向。');
+      if(!samples.some(s=>s.char===char))samples.push({char,alpha,width,height,box:{x:left,y:top,width:right-left+1,height:bottom-top+1}});
+    });
+    const masks={},scratch=canvas(96,96),g=scratch.getContext('2d',{willReadFrequently:true});
+    g.font='76px '+font;
+    for(const ch of new Set([...labels,...text])){
+      g.clearRect(0,0,96,96);
+      const m=g.measureText(ch);
+      g.fillText(ch,(96+m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(96+m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+      const pix=g.getImageData(0,0,96,96).data;
+      masks[ch]=Uint8Array.from({length:96*96},(_,n)=>pix[n*4+3]);
+    }
+    if(worker)worker.terminate();
+    const running=new Worker('engine/cover-worker.js');worker=running;
+    $('titleStatus').textContent='正在根据参考笔画生成候选…';
+    running.onerror=()=>{running.terminate();if(v===version){worker=null;$('titleStatus').textContent='推导未完成，请重新生成。';}};
+    running.onmessage=({data})=>{
+      running.terminate();if(v!==version)return;worker=null;
+      if(data.error){$('titleStatus').textContent=data.error;return;}
+      const stack=$('newDirection').value==='vertical',n=data.outputs.length,cell=data.cell;
+      const stride=cell+Number($('tracking').value);
+      preview.width=stack?cell:cell+stride*(n-1);preview.height=stack?cell+stride*(n-1):cell;
+      const ctx=preview.getContext('2d'),tile=canvas(cell,cell),tg=tile.getContext('2d');
+      data.outputs.forEach((alpha,i)=>{
+        const im=tg.createImageData(cell,cell);
+        for(let p=0;p<alpha.length;p++){
+          for(let c=0;c<3;c++)im.data[4*p+c]=Math.round(colors[c]/count);
+          im.data[4*p+3]=alpha[p];
+        }
+        tg.putImageData(im,0,0);ctx.drawImage(tile,stack?0:i*stride,stack?i*stride:0);
+      });
+      $('saveTitle').disabled=false;$('titleStatus').textContent='已生成候选。原字按等宽或等高区域分离，新字使用基础字骨架和参考笔画纹理。请检查分字是否正确及风格相似度。';
+    };
+    running.postMessage({samples,masks,text});
+  }
   $('makeTitle').onclick=async()=>{
     if(!reference)return;
     const text=$('newText').value.trim(),choice=$('baseFont').value;
     if(!text){$('titleStatus').textContent='请输入新标题。';return}
     if(choice==='local'&&!localName){$('titleStatus').textContent='请先导入有权使用的字体。';return}
     const family=choice==='local'?localName:choice;
-    const font='"'+family+'", serif',v=++version;
+    clear();const font='"'+family+'", serif',v=version;
     try{
       await document.fonts.load('100px '+font,text);
       if(v!==version)return;
+      if($('decoration').value==='sample'){infer(font,text,v);return;}
       const vertical=$('newDirection').value==='vertical',tracking=Number($('tracking').value);
       const chars=Array.from(text),scratch=canvas(2200,1800),g=scratch.getContext('2d');
       let size=160;g.font=size+'px '+font;g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';

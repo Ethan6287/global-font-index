@@ -10,6 +10,7 @@
 <nav><a href="index.html#posterPanel">← 返回全球字体索引</a></nav>
 <header><h1>字标提取工作台</h1>
 <p>从海报中分离原始字标。先框选标题，再标记笔画和背景，调整边缘后导出透明 PNG。图片仅在当前浏览器处理。</p></header>
+<aside id="selectedReference" hidden></aside>
 <section class="toolbar">
 <label class="file">选择海报图片<input id="file" type="file" accept="image/*"></label>
 <button id="reset" disabled>重置标记</button><button id="undo" disabled>撤销一步</button>
@@ -51,12 +52,14 @@
 </div>
 <section class="panel titlePanel">
 <h2>3 · 参考字标制作新标题</h2>
-<p class="hint">提取完成后，选择基础字体生成新字，再使用原字标的颜色纹理。几何切割和笔画效果可调。原图没有的字形需要基础字体或人工设计。</p>
+<p class="hint">要推导新字，请紧贴同行或同列的原字框选，按顺序填写原字，选择“按原字样推导”。分字按等宽或等高处理，生成后可检查字形并下载。</p>
 <div class="settings">
 <label>新标题<input id="newText" maxlength="80" value="匠心手作"></label>
 <label>基础字体<select id="baseFont"><option value="Songti SC">宋体</option><option value="STKaiti">楷体</option><option value="PingFang SC">黑体</option><option value="Georgia">英文衬线</option><option value="Arial">英文无衬线</option><option value="local">本地字体</option></select></label>
 <label>方向<select id="newDirection"><option value="horizontal">横排</option><option value="vertical">竖排</option></select></label>
-<label>装饰<select id="decoration"><option value="geometry">几何切割</option><option value="plain">仅颜色纹理</option><option value="grain">颗粒磨损</option></select></label>
+<label>参考中的原字<input id="sampleText" maxlength="24" placeholder="按顺序输入，如：繁花"></label>
+<label>原字排列<select id="sampleDirection"><option value="horizontal">横排从左到右</option><option value="vertical">竖排从上到下</option></select></label>
+<label>装饰<select id="decoration"><option value="sample">按原字样推导（实验）</option><option value="geometry" selected>几何切割</option><option value="plain">仅颜色纹理</option><option value="grain">颗粒磨损</option></select></label>
 </div>
 <div class="settings">
 <label>字距 <output id="trackingVal">0</output><input id="tracking" type="range" min="-10" max="45" value="0"></label>
@@ -70,5 +73,5 @@
 <p id="status" role="status">请选择海报图片开始。</p>
 <p class="hint">提取结果保留原图像素与字标造型。复杂纹理、遮挡和与背景相同的颜色可能需要手动修整。请仅处理有权使用的图片。提取结果无法自动生成整套字体文件。</p>
 </main>
-<script src="segment-core.js?v=3"></script><script src="lettering-extractor.js?v=3"></script><script src="title-studio.js?v=1"></script>
+<script src="segment-core.js?v=3"></script><script src="lettering-extractor.js?v=4"></script><script src="title-studio.js?v=2"></script>
 </body></html>
