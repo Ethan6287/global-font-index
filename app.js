@@ -194,8 +194,14 @@ function previewWorkStyle(canvas,style,font,text,weight,color=style.color){
   TitleStyles.paintSample(canvas,{style,font,text,weight,color});
  }).catch(()=>{canvas.replaceWith(document.createTextNode('字体预览加载失败，请检查网络。'))});
 }
-function previewDerivedGlyphs(canvas,glyphs,color,key){
- if(window.GfiGlyphStyleEngine?.paint){window.GfiGlyphStyleEngine.paint(canvas,glyphs,color,key);return}
+function previewDerivedGlyphs(canvas,glyphs,color,key,direction='horizontal'){
+ if(window.GfiGlyphStyleEngine?.paint){
+  if(direction==='vertical'){
+   const gap=6,side=96;canvas.width=side;canvas.height=side*glyphs.length+gap*Math.max(0,glyphs.length-1);
+   const ctx=canvas.getContext('2d');glyphs.forEach((glyph,index)=>{const piece=document.createElement('canvas');window.GfiGlyphStyleEngine.paint(piece,[glyph],color,key);ctx.drawImage(piece,0,index*(side+gap));});
+  }else window.GfiGlyphStyleEngine.paint(canvas,glyphs,color,key);
+  return;
+ }
  const side=96,hex=(color||'#eee7d6').replace('#','');
  const rgb=[parseInt(hex.slice(0,2),16)||238,parseInt(hex.slice(2,4),16)||238,parseInt(hex.slice(4,6),16)||214];
  canvas.width=side*Math.max(1,glyphs.length);canvas.height=side;
@@ -225,7 +231,7 @@ $('recommend').onclick=()=>{
   // safe font (which previously made almost every result Noto Sans SC).
   const derived=window.GlyphWorkbench?.current?.()||null;
   const match=ImageMatch.suggest(image,fonts,samples,lang,$('matchMood').value||$('mood').value,
-   text,recommendRound,window.CreatorScene?.get(image),{...(board||{}),derived,reference:$('glyphReferenceWork')?.value||''});
+   text,recommendRound,window.CreatorScene?.get(image),{...(board||{}),derived,reference:$('glyphReferenceWork')?.value||'',prompt:$('matchPrompt')?.value||''});
   const explicit=TitleStyles.styles[$('matchWork').value];
   // Do not inject a fixed Noto style into automatic results. The matcher has
   // already selected a real candidate and its internal reference profile.
@@ -244,6 +250,7 @@ $('recommend').onclick=()=>{
   const a=match.analysis;
   $('matchStatus').textContent='已生成 '+match.results.length+' 套 · '+(board?.label||'全部字体')+' · '+
    (a.brightness<.34?'偏暗':a.brightness>.68?'明亮':'明暗适中')+' · '+(match.ai?'AI 风格 ':match.automatic?'画面风格 ':'所选风格 ')+match.mood+'。'+
+   (match.intent?.raw?' 已结合画面描述。':'')+
    (match.reference?' 已调用内部参考「'+match.reference.title+'」的 '+match.reference.candidates+' 个可用字形方案。':'')+
    (explicit&&!plan?' 所选作品风格的基础字体缺字，以下是其他可用方案。':'');
   for(const s of match.results){
@@ -258,7 +265,7 @@ $('recommend').onclick=()=>{
     ink.style.left=s.x+'%';ink.style.top=s.y+'%';stage.append(ink);
     ink.style.transform=s.align==='left'?'translate(0,-50%)':s.align==='right'?'translate(-100%,-50%)':'translate(-50%,-50%)';
     if(s.shadow)ink.style.filter='drop-shadow(0 2px 8px rgba(0,0,0,.38))';
-    previewDerivedGlyphs(ink,s.derivedGlyphs,s.color,s.profileKey);
+    previewDerivedGlyphs(ink,s.derivedGlyphs,s.color,s.profileKey,s.direction);
    }else if(preset){
     const ink=document.createElement('canvas');
     ink.setAttribute('aria-label',s.text);ink.className='suggestionInk';
@@ -274,6 +281,7 @@ $('recommend').onclick=()=>{
     title.style.textShadow=s.shadow||'none';
     title.style.textAlign=s.align||'center';
     title.style.fontWeight=String(s.weight||400);
+    if(s.direction==='vertical')title.style.writingMode='vertical-rl';
     if(s.referenceProfile==='anora')title.style.fontStyle='italic';
     title.style.transform=s.align==='left'?'translateY(-50%)':s.align==='right'?'translate(-100%,-50%)':'translate(-50%,-50%)';
     stage.append(title);
@@ -306,7 +314,7 @@ $('dismissRecommend').onclick=resetSuggestions;
  $('recommendAgain').onclick=()=>{recommendRound++;$('recommend').click()};
 $('upload').addEventListener('change',()=>{$('recommend').disabled=true});
 let matchTimer;
-for(const id of ['sample','scriptFilter','mood','matchTitle','matchMood','matchDomain','matchWork']){
+for(const id of ['sample','scriptFilter','mood','matchTitle','matchMood','matchPrompt','matchDomain','matchWork']){
  $(id).addEventListener(['matchDomain','matchMood','matchWork'].includes(id)?'change':'input',()=>{
   recommendRound=0;clearTimeout(matchTimer);
   if(image)matchTimer=setTimeout(()=>$('recommend').click(),140);
