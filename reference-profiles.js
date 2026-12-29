@@ -31,7 +31,7 @@
   function find(title) {
     const key = normalize(title);
     if (!key) return null;
-    return profiles.find(profile => profile.aliases.some(alias => normalize(alias) === key)) || null;
+    return profiles.find(profile => normalize(profile.id) === key || profile.aliases.some(alias => normalize(alias) === key)) || null;
   }
   function resolve(profile, fonts, text, language) {
     if (!profile) return [];

@@ -194,6 +194,20 @@ function previewWorkStyle(canvas,style,font,text,weight,color=style.color){
   TitleStyles.paintSample(canvas,{style,font,text,weight,color});
  }).catch(()=>{canvas.replaceWith(document.createTextNode('字体预览加载失败，请检查网络。'))});
 }
+function previewDerivedGlyphs(canvas,glyphs,color){
+ const side=96,hex=(color||'#eee7d6').replace('#','');
+ const rgb=[parseInt(hex.slice(0,2),16)||238,parseInt(hex.slice(2,4),16)||238,parseInt(hex.slice(4,6),16)||214];
+ canvas.width=side*Math.max(1,glyphs.length);canvas.height=side;
+ const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(canvas.width,side);
+ glyphs.forEach((item,column)=>{
+  const mask=item.mask||[];
+  for(let i=0;i<side*side;i++){
+   const opacity=mask[i]||0,offset=(i%side+column*side+(i/side|0)*canvas.width)*4;
+   pixels.data[offset]=rgb[0];pixels.data[offset+1]=rgb[1];pixels.data[offset+2]=rgb[2];pixels.data[offset+3]=opacity;
+  }
+ });
+ ctx.putImageData(pixels,0,0);
+}
 function resetSuggestions(){
  recommendRound=0;$('recommendAgain').hidden=true;
  $('suggestions').replaceChildren();$('dismissRecommend').hidden=true;
@@ -208,8 +222,9 @@ $('recommend').onclick=()=>{
   // Reference boards are an internal retrieval index. Automatic matching must
   // search the complete catalogue instead of falling back to one board's first
   // safe font (which previously made almost every result Noto Sans SC).
+  const derived=window.GlyphWorkbench?.current?.()||null;
   const match=ImageMatch.suggest(image,fonts,samples,lang,$('matchMood').value||$('mood').value,
-   text,recommendRound,window.CreatorScene?.get(image),board);
+   text,recommendRound,window.CreatorScene?.get(image),{...(board||{}),derived,reference:$('glyphReferenceWork')?.value||''});
   const explicit=TitleStyles.styles[$('matchWork').value];
   // Do not inject a fixed Noto style into automatic results. The matcher has
   // already selected a real candidate and its internal reference profile.
@@ -235,7 +250,12 @@ $('recommend').onclick=()=>{
    if(board)stage.style.aspectRatio=board.ratio.join(' / ');
    stage.style.backgroundImage='url("'+bg+'")';
    const preset=TitleStyles.styles[s.titleStyle];
-   if(preset){
+   if(s.derivedGlyphs?.length){
+    const ink=document.createElement('canvas');
+    ink.setAttribute('aria-label',s.text);ink.className='suggestionInk';
+    ink.style.left=s.x+'%';ink.style.top=s.y+'%';stage.append(ink);
+    previewDerivedGlyphs(ink,s.derivedGlyphs,s.color);
+   }else if(preset){
     const ink=document.createElement('canvas');
     ink.setAttribute('aria-label',s.text);ink.className='suggestionInk';
     ink.width=640;ink.height=preset.direction==='vertical'?260:128;
@@ -259,7 +279,7 @@ $('recommend').onclick=()=>{
    const edit=document.createElement('button');edit.textContent='编辑方案';
    edit.onclick=()=>openEditor(s.font,{size:90,transparent:false,...s,resolution:board?.resolution||'1920x1080'});
    const derive=document.createElement('button');derive.type='button';derive.textContent='推导新字';
-   derive.onclick=()=>s.referenceProfile?GlyphWorkbench.useReference(s.text):preset?GlyphWorkbench.useStyle(preset.id,s.text):GlyphWorkbench.useFont(s.font,s.text);
+   derive.onclick=()=>s.referenceProfile?GlyphWorkbench.useReference(s.text,s.referenceProfile):preset?GlyphWorkbench.useStyle(preset.id,s.text):GlyphWorkbench.useFont(s.font,s.text);
    meta.append(name,edit,derive);card.append(stage,meta);
    const reason=document.createElement('p');reason.className='notice';reason.textContent=(preset?'画面分析方案 · 基础字体 '+s.font.name:s.referenceProfile?'参考字形推导 · '+s.font.style:s.font.style+' · '+s.mood+' 风格建议')+' · 已检查标题字符覆盖';card.append(reason);
    const feedback=document.createElement('div');feedback.className='suggestionFeedback';
@@ -288,6 +308,46 @@ for(const id of ['sample','scriptFilter','mood','matchTitle','matchMood','matchD
   if(image)matchTimer=setTimeout(()=>$('recommend').click(),140);
  });
 }
+
+// The primary flow is reference glyphs first, image matching second. The
+// advanced controls remain available below, but new users can stay in this card.
+let easyPendingMatch=false;
+function refreshEasyStart(){
+ const hasImage=Boolean(image),hasTitle=Boolean($('easyTitle')?.value.trim());
+ $('easyRun').disabled=!hasImage||!hasTitle;
+ $('easyStatus').textContent=hasImage
+   ? (window.GlyphWorkbench?.current?.()?'字形已准备好，可以自动匹配画面。':'先点击“先推导新字”，再自动匹配画面。')
+   : '先推导出你的标题字形，再选择图片或视频。';
+}
+$('easyChoose').onclick=()=>$('matchFile').click();
+$('easyReference').addEventListener('input',()=>{
+ $('glyphReferenceWork').value=$('easyReference').value;
+});
+$('easyTitle').addEventListener('input',()=>{
+ const text=$('easyTitle').value;
+ $('matchTitle').value=text;$('glyphTitle').value=text;
+ refreshEasyStart();
+});
+$('easyDerive').onclick=()=>{
+ const text=$('easyTitle').value.trim(),reference=$('easyReference').value.trim();
+ if(!text){$('easyStatus').textContent='先输入你要使用的标题文字。';$('easyTitle').focus();return}
+ GlyphWorkbench.useReference(text,reference);
+};
+$('easyRun').onclick=()=>{
+ const text=$('easyTitle').value.trim();
+ if(!image){$('easyStatus').textContent='先选择图片或视频。';$('easyChoose').focus();return}
+ if(!text){$('easyStatus').textContent='先输入你要使用的标题文字。';$('easyTitle').focus();return}
+ const derived=window.GlyphWorkbench?.current?.();
+ if(!derived){easyPendingMatch=true;GlyphWorkbench.useReference(text,$('easyReference').value.trim());return}
+ $('autoMatch').scrollIntoView({behavior:'smooth',block:'start'});$('recommend').click();
+};
+document.addEventListener('creator-image-changed',refreshEasyStart);
+document.addEventListener('gfi-derived-title',()=>{
+ $('easyStatus').textContent='标题字形已生成。现在可以自动匹配画面。';
+ if(easyPendingMatch){easyPendingMatch=false;$('autoMatch').scrollIntoView({behavior:'smooth',block:'start'});$('recommend').click();}
+ refreshEasyStart();
+});
+refreshEasyStart();
 
 $('moreFonts').onclick=()=>{pageLimit+=48;render()};
 function refreshEditorCoverage(){

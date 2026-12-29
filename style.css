@@ -180,3 +180,8 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 
 .internalReference{display:none!important}
 #glyphStyleFields{display:none!important}
+.easyStart{border:1px solid #8b6b3f;background:linear-gradient(135deg,#25221d,#20242a);border-radius:18px;padding:22px;margin:24px 0}
+.easyStart h2{margin:5px 0 16px}.easySteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.easyStep{display:flex;flex-direction:column;gap:9px;min-height:132px;padding:15px;background:#171a1e;border:1px solid #474039;border-radius:12px}.easyStep>b{color:#e1b97e;font-size:22px}.easyStep>strong{margin-top:3px}.easyStep button{margin-top:auto}.easyStep input{margin-top:4px}.secondaryControl{display:none!important}
+@media(max-width:760px){.easySteps{grid-template-columns:1fr}.easyStep{min-height:0}}
+.rightsConfirm{display:flex;flex-direction:row;align-items:center;gap:8px;color:#d8cbb3;margin:12px 0}
+.rightsConfirm input{width:auto}
