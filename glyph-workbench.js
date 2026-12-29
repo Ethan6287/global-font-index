@@ -38,6 +38,7 @@
     by('glyphRun').disabled=false;by('glyphDownload').disabled=true;by('glyphEdit').hidden=true;
   }
   const styleChoice=by('glyphStyle');
+  styleChoice.add(new Option('AI 自动参考库','__auto__'));
   for(const style of Object.values(TitleStyles.styles)){
     styleChoice.add(new Option('《'+style.reference+'》灵感 · '+style.label,style.id));
   }
@@ -48,29 +49,52 @@
     by('glyphStyleFields').hidden=mode!=='style';
     by('glyphRun').textContent=mode==='style'?'生成标题':'生成字形候选';
     if(mode==='style')updateStyleInfo();
-    status(mode==='samples'?'导入单字 PNG 后生成字形候选。':'输入你的标题后生成。');
+    status(mode==='samples'?'导入单字 PNG 后生成字形候选。':mode==='style'?'输入标题后，从内部参考字形库自动选择基础字形。':'输入你的标题后生成。');
   }
   function updateStyleInfo(){
     const style=TitleStyles.styles[styleChoice.value];
-    by('glyphStyleInfo').textContent=style.description+' 原创风格方案。';
+    by('glyphStyleInfo').textContent=style?style.description+' 内部参考方案。':'系统会按标题文字和已收录参考字形自动选择可覆盖的基础字形。';
   }
   function drawStyle(){
     const {style,text}=styleResult;
     output.width=style.direction==='vertical'?320:960;
     output.height=style.direction==='vertical'?720:250;
+    const context=output.getContext('2d');
+    context.save();
+    if(styleResult.profile?.id==='anora'){
+      context.shadowColor='#f4a0b4aa';context.shadowBlur=14;context.shadowOffsetY=2;
+    }
+    if(styleResult.profile?.id==='anora')context.fontStyle='italic';
     TitleStyles.paintSample(output,{...styleResult,color:by('glyphColor').value});
+    context.restore();
     output.hidden=false;by('glyphDownload').disabled=false;by('glyphEdit').hidden=false;
-    status('已生成「'+text+'」 · '+style.label+' · 基础字体 '+styleResult.font.name+'。');
+    status('已生成「'+text+'」 · '+style.label+' · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
   }
   async function applyWorkStyle(text,version){
-    const style=TitleStyles.styles[styleChoice.value];
-    const board=coverBoards[style.board];
-    const font=TitleStyles.chooseFont(style,board.fonts,text,FontCatalog);
+    const profile=globalThis.GfiReferenceProfiles?.find(text);
+    const language=/[\p{Script=Han}]/u.test(text)?'中文':'英文';
+    const internalFamilies=language==='中文'
+      ? ['ZCOOL XiaoWei','Ma Shan Zheng','Zhi Mang Xing','Liu Jian Mao Cao','Long Cang','Noto Serif SC']
+      : ['Dancing Script','Pacifico','Lobster Two','Playfair Display','Cormorant Garamond','Bebas Neue'];
+    const internalFonts=profile
+      ? globalThis.GfiReferenceProfiles.resolve(profile,FontCatalog.fonts,text,language)
+      : internalFamilies.map(name=>optionFonts.get(name)).filter(Boolean);
+    const requested=styleChoice.value==='__auto__';
+    const style=requested?{
+      id:'internal-auto',label:'AI 参考字形',reference:'内部参考库',example:text,
+      direction:'horizontal',tracking:profile?.layout?.tracking||2,
+      color:profile?.color||'#e7dbca',
+      description:'从内部参考字形中选择可覆盖标题的基础字形，并保留可编辑输出。',
+    }:TitleStyles.styles[styleChoice.value];
+    const board=style?.board?coverBoards[style.board]:coverBoards.screen;
+    const font=requested
+      ? internalFonts.find(candidate=>covers(candidate,text))
+      : TitleStyles.chooseFont(style,board.fonts,text,FontCatalog);
     if(!font)throw Error('此风格的基础字体未完整覆盖「'+text+'」。请换用能覆盖标题的字体或调整文字。');
     const weight=fontWeightFor(font,style.weight);
     await loadFace(font,text,weight);
     if(version!==request)return;
-    styleResult={style,font,text,weight};drawStyle();
+    styleResult={style,font,text,weight,profile};drawStyle();
     by('glyphRun').disabled=false;
   }
   function addSample(){
@@ -88,7 +112,7 @@
   for(let i=0;i<2;i++)addSample();
   updateFontOptions();syncMode();
   by('glyphMode').onchange=()=>{clear();syncMode();};
-  styleChoice.onchange=()=>{clear();updateStyleInfo();by('glyphColor').value=TitleStyles.styles[styleChoice.value].color;};
+  styleChoice.onchange=()=>{clear();updateStyleInfo();const style=TitleStyles.styles[styleChoice.value];if(style)by('glyphColor').value=style.color;};
   by('glyphTitle').addEventListener('keydown',event=>{
     if(event.key==='Enter'&&!event.isComposing&&!by('glyphRun').disabled)by('glyphRun').click();
   });
@@ -96,7 +120,7 @@
     if(!styleResult)return;
     const {style,font,text,weight}=styleResult;
     openEditor(font,{text,weight,titleStyle:style.id,color:by('glyphColor').value,direction:style.direction,
-      tracking:style.tracking,size:124,resolution:coverBoards[style.board].resolution,transparent:true});
+      tracking:style.tracking,size:124,resolution:coverBoards[style.board||'screen'].resolution,transparent:true});
   };
   for(const id of ['glyphTitle','glyphFont','glyphReference'])by(id).addEventListener('input',clear);
   by('glyphFont').addEventListener('focus',()=>updateFontOptions(by('glyphFont').value));

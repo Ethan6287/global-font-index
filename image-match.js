@@ -33,7 +33,8 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
  const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
  const first=semantic?.[0],second=semantic?.[1];
  const semanticUsable=first&&second&&first.score-second.score>=.045;
- const mood=requestedMood||(semanticUsable?first.mood:null)||auto;
+ const profile=root.GfiReferenceProfiles?.find(title);
+ const mood=requestedMood||profile?.mood||(semanticUsable?first.mood:null)||auto;
  const styleWeights={
   '悬疑':['艺术','衬线','黑体'],'浪漫':['手写','书法','衬线'],'文艺':['衬线','宋体','手写'],
   '现代':['无衬线','黑体','艺术'],'科幻':['无衬线','黑体','艺术'],'历史':['宋体','衬线','书法'],
@@ -45,6 +46,15 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
   for(const ch of name+'|'+round)hash=Math.imul(hash^ch.codePointAt(0),16777619)>>>0;
   return (hash%1000)/650;
  }
+ const preferred=root.GfiReferenceProfiles?.resolve(profile,fonts,title,language)||[];
+ const preferredRank=new Map(preferred.map((font,index)=>[font.name,preferred.length-index]));
+ const qualityBias={
+  'Noto Sans SC':-3.2,'Noto Sans TC':-2.8,'Noto Serif SC':-.8,
+  'ZCOOL XiaoWei':2.8,'Ma Shan Zheng':2.7,'Zhi Mang Xing':2.6,
+  'Liu Jian Mao Cao':2.4,'Long Cang':2.2,'WDXL Lubrifont SC':1.8,
+  'Dancing Script':2.6,'Pacifico':2.5,'Lobster Two':2.2,'Caveat':2.1,
+  'Playfair Display':1.8,'Cormorant Garamond':1.8,'Bebas Neue':1.7,
+ };
  const candidates=fonts.flatMap(f=>{
   if(language&&f.lang!==language)return [];
   const text=title||(f.lang==='中文'&&options.sample)||samples[f.lang]||root.FontCatalog.sampleFor(f);
@@ -52,15 +62,20 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
   if(!check.known||check.missing.length)return [];
   const tags=f.tags+' '+f.aliases;
   const styleScore=weights.includes(f.style)?3-weights.indexOf(f.style):0;
+  const familyScore=(preferredRank.get(f.name)||0)*7;
+  const quality=qualityBias[f.name]||0;
+  const lengthFit=title&&title.length>8&&['无衬线','黑体','等宽'].includes(f.style)?1.2:0;
   const secondary=!requestedMood&&semanticUsable?semantic.slice(1,3).reduce((n,s,i)=>n+(tags.includes(s.mood)?1/(i+1):0),0):0;
   const preference=root.CreatorPreferences?.score(f,mood)||0;
-  return [{font:f,text,score:(tags.includes(mood)?5:0)+styleScore+preference+secondary+variation(f.name)}];
+  return [{font:f,text,score:(tags.includes(mood)?5:0)+styleScore+familyScore+quality+lengthFit+preference+secondary+variation(f.name)}];
  });
  const result=[],used=new Map();
  while(candidates.length&&result.length<6){
   candidates.sort((a,b)=>(b.score-2*(used.get(b.font.style)||0))-(a.score-2*(used.get(a.font.style)||0)));
   const {font:f,text}=candidates.shift();used.set(f.style,(used.get(f.style)||0)+1);
-  const region=a.regions[Math.min(Math.floor(result.length/2),a.regions.length-1)];
+  const safeRegions=a.regions.filter(candidate=>candidate.y<=35||candidate.y>=75);
+  const region=profile?.layout ? {...a.regions[0],...profile.layout}
+    : (safeRegions.length?safeRegions:a.regions)[Math.min(Math.floor(result.length/2),(safeRegions.length?safeRegions:a.regions).length-1)];
   const dark = region.mean < .48;
   const palette = dark
     ? ['#f6e3b0', '#e8b86a', '#f5f0df', '#d9e8e9', '#f2c3a0', '#ffffff']
@@ -73,11 +88,15 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
     {align:'center', size:.62, tracking:1.6},
     {align:'left', size:.76, tracking:.78},
   ];
-  const variant = variants[result.length % variants.length];
-  const color = palette[result.length % palette.length];
+  const variant = profile?.layout ? {...variants[0], ...profile.layout} : variants[result.length % variants.length];
+  const color = profile?.color || palette[result.length % palette.length];
+  const shadow = profile?.shadow || (dark?'0 2px 10px #000b':'0 1px 8px #fff8');
+  const weightsForFont=root.GfiFontWeights?.[f.name]||[400];
+  const weight=weightsForFont.reduce((best,value)=>Math.abs(value-(mood==='动作'||mood==='现代'?700:400))<Math.abs(best-(mood==='动作'||mood==='现代'?700:400))?value:best,weightsForFont[0]);
   result.push({font:f,text,x:region.x,y:region.y,color,mood,align:variant.align,
-    size:variant.size, tracking:variant.tracking, contrast:dark?'light-on-dark':'dark-on-light',
-    shadow:dark?'0 2px 10px #000b':'0 1px 8px #fff8'});
+    size:variant.size, tracking:variant.tracking, weight, contrast:dark?'light-on-dark':'dark-on-light',
+    shadow, referenceProfile:profile?.id||null,
+    profileConfidence:profile ? 'title_reference' : 'visual_heuristic'});
  }
  return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),results:result};
 }

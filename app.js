@@ -205,12 +205,15 @@ $('recommend').onclick=()=>{
  const board=coverBoards[$('matchDomain').value];
  const lang=text?(/^[\p{Script=Latin}\p{Number}\p{Punctuation}\p{Separator}]+$/u.test(text)?'英文':''):$('scriptFilter').value||'中文';
  try{
-  const match=ImageMatch.suggest(image,board?.fonts||fonts,samples,lang,$('matchMood').value||$('mood').value,
+  // Reference boards are an internal retrieval index. Automatic matching must
+  // search the complete catalogue instead of falling back to one board's first
+  // safe font (which previously made almost every result Noto Sans SC).
+  const match=ImageMatch.suggest(image,fonts,samples,lang,$('matchMood').value||$('mood').value,
    text,recommendRound,window.CreatorScene?.get(image),board);
   const explicit=TitleStyles.styles[$('matchWork').value];
-  const automatic=Object.values(TitleStyles.styles)
-   .filter(style=>style.board===$('matchDomain').value&&style.moods.includes(match.mood))
-   .sort((a,b)=>(a.source==='image_analysis'?0:1)-(b.source==='image_analysis'?0:1)||a.id.localeCompare(b.id))[0];
+  // Do not inject a fixed Noto style into automatic results. The matcher has
+  // already selected a real candidate and its internal reference profile.
+  const automatic=null;
   // A manually selected style wins. Otherwise the image-derived style is actually used.
   const style=explicit||automatic,workText=text||style?.example;
   const styleFont=style&&TitleStyles.chooseFont(style,coverBoards[style.board].fonts,workText,FontCatalog);
@@ -246,17 +249,19 @@ $('recommend').onclick=()=>{
     title.style.letterSpacing=(Math.round(3*(s.tracking||1)))+'px';
     title.style.textShadow=s.shadow||'none';
     title.style.textAlign=s.align||'center';
+    title.style.fontWeight=String(s.weight||400);
+    if(s.referenceProfile==='anora')title.style.fontStyle='italic';
     title.style.transform=s.align==='left'?'translateY(-50%)':s.align==='right'?'translate(-100%,-50%)':'translate(-50%,-50%)';
     stage.append(title);
    }
    const meta=document.createElement('div');meta.className='meta';
-   const name=document.createElement('strong');name.textContent=preset?preset.label+' · 《'+preset.reference+'》灵感':s.font.name+' · '+s.font.style;
+   const name=document.createElement('strong');name.textContent=preset?preset.label+' · 画面方案':s.font.name+' · '+s.font.style;
    const edit=document.createElement('button');edit.textContent='编辑方案';
    edit.onclick=()=>openEditor(s.font,{size:90,transparent:false,...s,resolution:board?.resolution||'1920x1080'});
    const derive=document.createElement('button');derive.type='button';derive.textContent='推导新字';
    derive.onclick=()=>preset?GlyphWorkbench.useStyle(preset.id,s.text):GlyphWorkbench.useFont(s.font,s.text);
    meta.append(name,edit,derive);card.append(stage,meta);
-   const reason=document.createElement('p');reason.className='notice';reason.textContent=(preset?(preset.source==='image_analysis'?'画面分析方案 · 基础字体 ':'原创风格方案 · 基础字体 ')+s.font.name:s.font.style+' · '+s.mood+' 风格建议')+' · 已检查标题字符覆盖';card.append(reason);
+   const reason=document.createElement('p');reason.className='notice';reason.textContent=(preset?'画面分析方案 · 基础字体 '+s.font.name:s.referenceProfile?'参考字形推导 · '+s.font.style:s.font.style+' · '+s.mood+' 风格建议')+' · 已检查标题字符覆盖';card.append(reason);
    const feedback=document.createElement('div');feedback.className='suggestionFeedback';
    const buttons=[];
    for(const [label,value] of [['喜欢',1],['少推荐',-1]]){

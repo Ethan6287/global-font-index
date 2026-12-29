@@ -177,3 +177,6 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .coverWorkStyle p {margin: 7px 0}
 .suggestionStage .suggestionInk {position: absolute; width: min(96%, 450px); height: auto; transform: translate(-50%, -50%); pointer-events: none}
 @media(max-width: 640px){.coverWorkStyle {grid-template-columns: 1fr}}
+
+.internalReference{display:none!important}
+#glyphStyleFields{display:none!important}

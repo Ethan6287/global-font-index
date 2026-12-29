@@ -3,12 +3,12 @@
 <body>
 <header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button><button id="stylesOpen">常用样式</button><button id="prefsOpen">推荐偏好</button><button id="researchOpen">研究资料</button><button id="transferOpen">工作区备份</button></div></header>
 <main>
-<nav class="studioNav" aria-label="工具导航"><a href="#autoMatch">AI 自动匹配</a><a href="#album-covers">音乐专辑封面</a><a href="#novel-covers">小说封面</a><a href="#screen-titles">影视剧名</a><a href="engine/references.html">作品字标参考库</a><a href="#glyphInference">推导新字</a><a href="#gallery">字体画廊</a><a href="#calligraphy">碑帖书法</a></nav>
-<section class="intro"><h1>给画面配上合适的标题</h1><p>导入图片或视频，按专辑、小说和影视用途匹配字体，挑选方案后继续编辑。字体画廊收录 <strong id="catalogCount"></strong> 款字体。</p></section>
+<nav class="studioNav" aria-label="工具导航"><a href="#autoMatch">AI 自动匹配</a><a href="#glyphInference">推导新字</a><a href="#gallery">字体画廊</a><a href="#calligraphy">碑帖书法</a></nav>
+<section class="intro"><h1>给画面配上合适的标题</h1><p>导入图片或视频，系统从内部参考字形和全球字体索引中检索，自动生成可编辑的字体、颜色和排版方案。字体画廊收录 <strong id="catalogCount"></strong> 款字体。</p></section>
 <section id="autoMatch" class="recommendPanel matchEntry" aria-labelledby="matchHeading">
 <h2 id="matchHeading">AI 自动匹配</h2>
 <div class="matchFields">
-<label>创作场景<select id="matchDomain"><option value="album">音乐专辑封面</option><option value="novel">小说封面</option><option value="screen" selected>影视剧名</option><option value="">全部字体</option></select></label>
+<label>创作场景<select id="matchDomain"><option value="" selected>AI 自动选择</option><option value="screen">横幅标题</option><option value="album">专辑标题</option><option value="novel">书封标题</option></select></label>
 <label>标题文字<input id="matchTitle" maxlength="100" placeholder="例如 动静等观。留空可预览示例"></label>
 <label>偏好风格<select id="matchMood"><option value="">自动分析</option><option>历史</option><option>武侠</option><option>科幻</option><option>浪漫</option><option>动作</option><option>文艺</option><option>悬疑</option><option>现代</option></select></label>
 </div>
@@ -25,7 +25,7 @@
 <p id="matchStatus" role="status">请选择图片或视频。</p>
 <div id="suggestions"></div>
 </section>
-<section id="coverLibrary" class="coverLibrary" aria-labelledby="coverHeading">
+<section id="coverLibrary" class="coverLibrary internalReference" aria-labelledby="coverHeading">
 <h2 id="coverHeading">三类标题字体精选</h2>
 <p>各板块精选字体独立分配。作品案例标注设计来源或版次，字体样张使用独立的示例标题。</p>
 <div class="coverTabs" role="group" aria-label="字体板块"><button type="button" data-cover="album" aria-pressed="false">音乐专辑封面</button><button type="button" data-cover="novel" aria-pressed="false">小说封面</button><button type="button" data-cover="screen" aria-pressed="true">影视剧名</button></div>
@@ -33,13 +33,13 @@
 </section>
 <section id="glyphInference" class="coverLibrary" aria-labelledby="glyphHeading">
 <h2 id="glyphHeading">推导新字 <small>实验版</small></h2>
-<p>选一个作品风格，输入你的标题，即可生成字样。你也可以用目录字体补字，或上传单字样本做实验性轮廓推导。</p>
+<p>输入你的标题，系统会从内部参考字形和可用字体中自动选择基础字形并生成可编辑字样。你也可以上传单字样本做轮廓推导。</p>
 <div class="matchFields">
-<label>参考来源<select id="glyphMode"><option value="style">选择作品风格</option><option value="font">选择字体或补字</option><option value="samples">导入单字 PNG</option></select></label>
+<label>参考来源<select id="glyphMode"><option value="style">AI 自动参考字形</option><option value="font">选择字体或补字</option><option value="samples">导入单字 PNG</option></select></label>
 <label>新标题<input id="glyphTitle" maxlength="60" value="动静等观"></label>
 <label>文字颜色<input id="glyphColor" type="color" value="#f4d79e"></label>
 </div>
-<div id="glyphStyleFields"><label>作品风格<select id="glyphStyle"></select></label><p id="glyphStyleInfo" class="notice"></p></div>
+<div id="glyphStyleFields"><label>内部参考策略<select id="glyphStyle"></select></label><p id="glyphStyleInfo" class="notice"></p></div>
 <div id="glyphFontFields" class="coverFilters" hidden>
 <label>喜欢的字体<select id="glyphFont"></select></label>
 <label>已知参考字（可选）<input id="glyphReference" maxlength="16" placeholder="留空自动选择常用参考字"></label>
@@ -54,7 +54,7 @@
 <canvas id="glyphOutput" width="384" height="96" aria-label="新字预览" hidden></canvas>
 <div id="glyphDetails" class="glyphDetails"></div>
 </section>
-<div class="quickStart"><strong>快速开始</strong><a href="#posterPanel">从海报找字体</a><a href="lettering-extractor.html">独立字标工作台</a><a href="#videoPanel">从视频截帧</a><a href="#rightsCatalog">查影视剧名</a><a href="#calligraphy">浏览中文碑帖</a></div>
+<div class="quickStart"><strong>快速开始</strong><a href="#posterPanel">从海报找字体</a><a href="lettering-extractor.html">独立字标工作台</a><a href="#videoPanel">从视频截帧</a><a href="#calligraphy">浏览中文碑帖</a></div>
 <section class="controls" aria-label="预览设置">
 <label>标题文字<input id="sample" placeholder="留空使用各语言示例" maxlength="100"></label>
 <div class="row"><label>搜索字体<input id="search" placeholder="名称、语言、风格或题材"></label><label>字号 <output id="sizeValue">44 px</output><input id="size" type="range" min="20" max="72" value="44"></label></div>
@@ -162,7 +162,7 @@
 <button id="moreFonts" hidden>显示更多字体</button>
 <p id="compareHint" class="notice" role="status">尚未选择字体。</p>
 </section>
-<section id="rightsCatalog" class="rightsPanel" aria-label="中英文影视剧名灵感库">
+<section id="rightsCatalog" class="rightsPanel internalReference" aria-label="中英文影视剧名灵感库">
 <p><a href="#screen-titles">浏览可直接使用的影视精选字体</a></p>
 <h2>中英文影视剧名字体灵感库</h2>
 <p>收录 4,000 部电影与剧集资料。原版字标、片头字体资料和排版示意分别标注。可查看出处，或用自己的海报在本机匹配近似字体。</p><p id="rightsEvidenceCount" class="notice"></p>
@@ -276,4 +276,4 @@
 <p class="notice">请核实权利人及具体授权范围。草稿不会自动发送。</p>
 <label>询问内容<textarea id="licenseText" rows="12"></textarea></label>
 <div class="rightsActions"><button id="licenseDownload">下载草稿</button></div></dialog>
-<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="image-match.js?v=workstyles2"></script><script src="font-weights.js?v=1"></script><script src="cover-catalog.js?v=2"></script><script src="title-styles.js?v=3"></script><script src="app.js?v=workstyles3"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="screen-original-evidence.js?v=1"></script><script src="screen-poster-matches.js?v=ink2"></script><script src="screen-ink-store.js?v=1"></script><script src="market.js?v=workstyles2"></script><script src="cover-hub.js?v=2"></script><script src="glyph-workbench.js?v=2"></script><script src="studio.js?v=workstyles2"></script><script src="poster-reference.js?v=ink1"></script><script src="poster-ink.js?v=2"></script><script src="creator-ai.js?v=covers1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script></body></html>
+<script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="reference-profiles.js?v=1"></script><script src="image-match.js?v=precision1"></script><script src="font-weights.js?v=1"></script><script src="cover-catalog.js?v=2"></script><script src="title-styles.js?v=3"></script><script src="app.js?v=precision1"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="screen-original-evidence.js?v=1"></script><script src="screen-poster-matches.js?v=ink2"></script><script src="screen-ink-store.js?v=1"></script><script src="market.js?v=workstyles2"></script><script src="cover-hub.js?v=2"></script><script src="glyph-workbench.js?v=2"></script><script src="studio.js?v=workstyles2"></script><script src="poster-reference.js?v=ink1"></script><script src="poster-ink.js?v=2"></script><script src="creator-ai.js?v=covers1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script></body></html>
