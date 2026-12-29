@@ -87,10 +87,10 @@
   const file=by('matchFile').files[0];if(!file)return;
   if(file.type.startsWith('video/')||/\.(mp4|m4v|mov|webm|ogv|mkv|avi)$/i.test(file.name)){loadVideo(file);return}
   clearVideo();
-  by('matchFileStatus').textContent='正在读取图片…';
+  by('matchFileStatus').textContent='正在把图片上传到本工具…';
   try{
    await setBackgroundBlob(file,true);
-   if(by('matchFile').files[0]===file)by('matchFileStatus').textContent='图片已载入，标题方案已生成。';
+   if(by('matchFile').files[0]===file)by('matchFileStatus').textContent='图片已上传到本工具，标题方案已生成。';
   }catch{
    if(by('matchFile').files[0]===file)by('matchFileStatus').textContent='无法读取图片，请使用浏览器支持的文件格式。';
   }
