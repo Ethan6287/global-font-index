@@ -28,6 +28,38 @@ function analyze(image,ratio=[16,9]){
  regions.sort((a,b)=>b.score-a.score);
  return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
 }
+function variantGlyphs(glyphs,index,key){
+ if(!glyphs?.length||!root.GlyphModel?.reshape)return glyphs;
+ const models={
+  ink:[
+   {width:.88,height:1.12,shear:-.12,strokeX:2,strokeY:0},
+   {width:.98,height:1.06,shear:.08,strokeX:1,strokeY:0},
+  ],
+  song:[
+   {width:1.08,height:.96,shear:0,strokeX:1,strokeY:-1},
+   {width:.94,height:1.04,shear:0,strokeX:0,strokeY:0},
+  ],
+  grid:[
+   {width:.76,height:1.1,shear:0,strokeX:0,strokeY:0},
+   {width:1.12,height:.9,shear:0,strokeX:1,strokeY:0},
+  ],
+  bold:[
+   {width:1.14,height:1.02,shear:0,strokeX:3,strokeY:2},
+   {width:1.02,height:.98,shear:-.04,strokeX:2,strokeY:1},
+  ],
+  script:[
+   {width:1.1,height:.9,shear:.16,strokeX:0,strokeY:0},
+   {width:.94,height:1.08,shear:-.08,strokeX:1,strokeY:0},
+  ],
+  classic:[
+   {width:.94,height:1.08,shear:0,strokeX:0,strokeY:0},
+   {width:1.06,height:.94,shear:0,strokeX:1,strokeY:-1},
+  ],
+ };
+ const set=models[key]||models.classic;
+ const model=set[index%set.length];
+ return glyphs.map(item=>({...item,mask:root.GlyphModel.reshape(item.mask,model),origin:'原创风格变体 · 待复核'}));
+}
 function suggest(image,fonts,samples,language,requestedMood,title,round=0,semantic=null,options={}){
  const a=analyze(image,options.ratio);
  const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
@@ -99,7 +131,7 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
   result.push({font:f,text,x:region.x,y:region.y,color,mood,align:variant.align,
     size:variant.size, tracking:variant.tracking, weight, contrast:dark?'light-on-dark':'dark-on-light',
     shadow, referenceProfile:derived?.profile?.id||profile?.id||null,
-    derivedGlyphs:derived?.glyphs||null,
+    derivedGlyphs:derived?.glyphs?variantGlyphs(derived.glyphs,result.length,profile?.key||derived.profile?.key):null,
     profileConfidence:derived ? 'derived_reference' : profile ? 'title_reference' : 'visual_heuristic'});
  }
  return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),
