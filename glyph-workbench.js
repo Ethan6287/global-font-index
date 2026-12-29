@@ -47,7 +47,7 @@
     by('glyphFontFields').hidden=mode!=='font';
     by('glyphSamplesFields').hidden=mode!=='samples';
     by('glyphStyleFields').hidden=mode!=='style';
-    by('glyphRun').textContent=mode==='style'?'生成标题':'生成字形候选';
+    by('glyphRun').textContent=mode==='style'?'生成并预览新字':'生成字形候选';
     if(mode==='style')updateStyleInfo();
     status(mode==='samples'?'导入单字 PNG 后生成字形候选。':mode==='style'?'输入标题后，从内部参考字形库自动选择基础字形。':'输入你的标题后生成。');
   }
@@ -58,6 +58,16 @@
   function drawStyle(){
     const {style,text}=styleResult;
     const sourceLabel=styleResult.assetSource?' · 已使用参考海报轮廓':' · 原创风格变体';
+    details.replaceChildren();
+    const provenance=document.createElement('span');
+    provenance.textContent=styleResult.assetSource?'参考海报轮廓已接入 · 新字由轮廓模型推导':'当前没有可读取的参考海报，已使用可编辑的风格推导';
+    if(!styleResult.assetSource)provenance.className='needsReview';
+    details.append(provenance);
+    for(const item of styleResult.glyphs||[]){
+      const chip=document.createElement('span');chip.textContent=item.character+' · '+(item.origin||'推导字形');
+      if(item.origin!=='参考海报字形')chip.className='needsReview';
+      details.append(chip);
+    }
     if(styleResult.glyphs?.length){
       draw(styleResult.glyphs,styleResult.profile?.key);
       status('已生成「'+text+'」 · '+style.label+sourceLabel+' · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
@@ -107,7 +117,7 @@
     styleResult={style,font:resolvedFont,text,weight,profile,reference,glyphs,assetSource:assetResult?.source||null};
     derivedResult={text,glyphs,font:resolvedFont,color:style.color,style,profile,assetSource:assetResult?.source||null};
     drawStyle();
-    document.dispatchEvent(new CustomEvent('gfi-derived-title',{detail:{text,reference,font,profile}}));
+    document.dispatchEvent(new CustomEvent('gfi-derived-title',{detail:{text,reference,font:resolvedFont,profile,assetSource:assetResult?.source||null}}));
     by('glyphRun').disabled=false;
   }
   function addSample(){
