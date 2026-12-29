@@ -316,12 +316,23 @@ for(const id of ['sample','scriptFilter','mood','matchTitle','matchMood','matchD
 // The primary flow is reference glyphs first, image matching second. The
 // advanced controls remain available below, but new users can stay in this card.
 let easyPendingMatch=false;
+function refreshEasyReference(){
+ const value=$('easyReference')?.value.trim(), profile=value&&window.GfiReferenceProfiles?.find?.(value);
+ if(!$('referenceCoverage'))return;
+ if(!value){
+  const count=window.GfiReferenceProfiles?.count?.()||0;
+  $('referenceCoverage').textContent=count?'内部可调用参考记录 '+count.toLocaleString('zh-CN')+' 条；可输入《繁花》《隐入尘烟》《阿诺拉》等作品。':'正在载入内部参考索引…';
+  return;
+ }
+ if(profile){
+  const asset=profile.assetUrls?.length?' · 已绑定海报参考':' · 使用风格参考';
+  $('referenceCoverage').textContent='已识别「'+(profile.sourceRecord?.title||profile.aliases?.[0]||value)+'」'+asset+'，生成后可继续编辑。';
+ }else $('referenceCoverage').textContent='未找到精确作品，将按画面和文字自动选择风格；也可继续使用。';
+}
 function refreshEasyStart(){
  const hasImage=Boolean(image),hasTitle=Boolean($('easyTitle')?.value.trim());
  const referenceCount=window.GfiReferenceProfiles?.count?.()||0;
- if($('referenceCoverage'))$('referenceCoverage').textContent=referenceCount
-   ? '内部可调用参考记录 '+referenceCount.toLocaleString('zh-CN')+' 条；输入标题即可检索。'
-   : '正在载入内部参考索引…';
+ refreshEasyReference();
  $('easyRun').disabled=!hasImage||!hasTitle;
  $('easyStatus').textContent=hasImage
    ? (window.GlyphWorkbench?.current?.()?'字形已准备好，可以自动匹配画面。':'先点击“先推导新字”，再自动匹配画面。')
@@ -331,6 +342,7 @@ $('easyChoose').onclick=()=>$('matchFile').click();
 $('easyReference').addEventListener('input',()=>{
  $('glyphReferenceWork').value=$('easyReference').value;
  $('glyphReferenceWork').dispatchEvent(new Event('input'));
+ refreshEasyReference();
 });
 $('easyTitle').addEventListener('input',()=>{
  const text=$('easyTitle').value;
@@ -354,6 +366,7 @@ document.addEventListener('creator-image-changed',refreshEasyStart);
 document.addEventListener('gfi-derived-title',()=>{
  $('easyStatus').textContent='标题字形已生成。现在可以自动匹配画面。';
  if(easyPendingMatch){easyPendingMatch=false;$('autoMatch').scrollIntoView({behavior:'smooth',block:'start'});$('recommend').click();}
+ else if(image&&$('matchTitle').value.trim()===(window.GlyphWorkbench?.current?.()?.text||''))setTimeout(()=>$('recommend').click(),0);
  refreshEasyStart();
 });
 refreshEasyStart();
