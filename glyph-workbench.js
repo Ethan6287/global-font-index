@@ -57,9 +57,10 @@
   }
   function drawStyle(){
     const {style,text}=styleResult;
+    const sourceLabel=styleResult.assetSource?' · 已使用参考海报轮廓':' · 原创风格变体';
     if(styleResult.glyphs?.length){
       draw(styleResult.glyphs,styleResult.profile?.key);
-      status('已生成「'+text+'」 · '+style.label+' · 原创风格变体 · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
+      status('已生成「'+text+'」 · '+style.label+sourceLabel+' · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
       return;
     }
     output.width=style.direction==='vertical'?320:960;
@@ -73,7 +74,7 @@
     TitleStyles.paintSample(output,{...styleResult,color:by('glyphColor').value});
     context.restore();
     output.hidden=false;by('glyphDownload').disabled=false;by('glyphEdit').hidden=false;
-    status('已生成「'+text+'」 · '+style.label+' · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
+    status('已生成「'+text+'」 · '+style.label+sourceLabel+' · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
   }
   async function applyWorkStyle(text,version){
     const reference=by('glyphReferenceWork').value.trim();
@@ -100,9 +101,11 @@
     const weight=fontWeightFor(font,style.weight);
     await loadFace(font,text,weight);
     if(version!==request)return;
-    const glyphs=renderStyleGlyphs(font,text,profile,language);
-    styleResult={style,font,text,weight,profile,reference,glyphs};
-    derivedResult={text,glyphs,font,color:style.color,style,profile};
+    const assetResult=await deriveFromReferenceAsset(font,text,profile);
+    const glyphs=assetResult?.glyphs||renderStyleGlyphs(font,text,profile,language);
+    const resolvedFont=assetResult?.font||font;
+    styleResult={style,font:resolvedFont,text,weight,profile,reference,glyphs,assetSource:assetResult?.source||null};
+    derivedResult={text,glyphs,font:resolvedFont,color:style.color,style,profile,assetSource:assetResult?.source||null};
     drawStyle();
     document.dispatchEvent(new CustomEvent('gfi-derived-title',{detail:{text,reference,font,profile}}));
     by('glyphRun').disabled=false;
@@ -188,6 +191,21 @@
     return Array.from(text).map(character=>({character,mask:globalThis.GlyphModel?.reshape
       ? globalThis.GlyphModel.reshape(renderGlyph(font,character),model)
       : renderGlyph(font,character),origin:'原创风格变体 · 待复核'}));
+  }
+  async function deriveFromReferenceAsset(font,text,profile){
+    const loader=globalThis.GfiReferenceAssetLoader;
+    if(!loader||!profile?.assetUrls?.length||!globalThis.GlyphModel)return null;
+    const extracted=await loader.extractProfile(profile);
+    if(!extracted||extracted.quality<.5)return null;
+    const refs=[...new Map(extracted.samples.map(sample=>[sample.character,sample])).values()];
+    const characters=[...new Set([...Array.from(text),...refs.map(sample=>sample.character)])];
+    const base=characters.every(character=>covers(font,character))?font:chooseBase(characters,font);
+    if(!base)return null;
+    await loadFace(base,characters.join(''));
+    const pairs=refs.map(sample=>[renderGlyph(base,sample.character),sample.mask]);
+    const model=globalThis.GlyphModel.fit(pairs),samples=new Map(refs.map(sample=>[sample.character,sample.mask]));
+    const glyphs=Array.from(text).map(character=>({character,mask:samples.get(character)||globalThis.GlyphModel.predict(renderGlyph(base,character),model),origin:samples.has(character)?'参考海报字形':'海报轮廓推导 · 待复核'}));
+    return {glyphs,font:base,source:extracted.url,quality:extracted.quality};
   }
   async function loadPicture(file){
     const url=URL.createObjectURL(file);
