@@ -243,6 +243,7 @@ $('recommend').onclick=()=>{
   const a=match.analysis;
   $('matchStatus').textContent='已生成 '+match.results.length+' 套 · '+(board?.label||'全部字体')+' · '+
    (a.brightness<.34?'偏暗':a.brightness>.68?'明亮':'明暗适中')+' · '+(match.ai?'AI 风格 ':match.automatic?'画面风格 ':'所选风格 ')+match.mood+'。'+
+   (match.reference?' 已调用内部参考「'+match.reference.title+'」的 '+match.reference.candidates+' 个可用字形方案。':'')+
    (explicit&&!plan?' 所选作品风格的基础字体缺字，以下是其他可用方案。':'');
   for(const s of match.results){
    const card=document.createElement('article');card.className='card suggestion';
@@ -254,6 +255,8 @@ $('recommend').onclick=()=>{
     const ink=document.createElement('canvas');
     ink.setAttribute('aria-label',s.text);ink.className='suggestionInk';
     ink.style.left=s.x+'%';ink.style.top=s.y+'%';stage.append(ink);
+    ink.style.transform=s.align==='left'?'translate(0,-50%)':s.align==='right'?'translate(-100%,-50%)':'translate(-50%,-50%)';
+    if(s.shadow)ink.style.filter='drop-shadow(0 2px 8px rgba(0,0,0,.38))';
     previewDerivedGlyphs(ink,s.derivedGlyphs,s.color);
    }else if(preset){
     const ink=document.createElement('canvas');
@@ -314,6 +317,10 @@ for(const id of ['sample','scriptFilter','mood','matchTitle','matchMood','matchD
 let easyPendingMatch=false;
 function refreshEasyStart(){
  const hasImage=Boolean(image),hasTitle=Boolean($('easyTitle')?.value.trim());
+ const referenceCount=window.GfiReferenceProfiles?.count?.()||0;
+ if($('referenceCoverage'))$('referenceCoverage').textContent=referenceCount
+   ? '内部可调用参考记录 '+referenceCount.toLocaleString('zh-CN')+' 条；输入标题即可检索。'
+   : '正在载入内部参考索引…';
  $('easyRun').disabled=!hasImage||!hasTitle;
  $('easyStatus').textContent=hasImage
    ? (window.GlyphWorkbench?.current?.()?'字形已准备好，可以自动匹配画面。':'先点击“先推导新字”，再自动匹配画面。')
@@ -322,10 +329,11 @@ function refreshEasyStart(){
 $('easyChoose').onclick=()=>$('matchFile').click();
 $('easyReference').addEventListener('input',()=>{
  $('glyphReferenceWork').value=$('easyReference').value;
+ $('glyphReferenceWork').dispatchEvent(new Event('input'));
 });
 $('easyTitle').addEventListener('input',()=>{
  const text=$('easyTitle').value;
- $('matchTitle').value=text;$('glyphTitle').value=text;
+ $('matchTitle').value=text;$('glyphTitle').value=text;$('glyphTitle').dispatchEvent(new Event('input'));
  refreshEasyStart();
 });
 $('easyDerive').onclick=()=>{
@@ -348,6 +356,7 @@ document.addEventListener('gfi-derived-title',()=>{
  refreshEasyStart();
 });
 refreshEasyStart();
+window.addEventListener('load',refreshEasyStart,{once:true});
 
 $('moreFonts').onclick=()=>{pageLimit+=48;render()};
 function refreshEditorCoverage(){
