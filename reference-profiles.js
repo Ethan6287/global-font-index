@@ -19,8 +19,8 @@
   };
   const moodVariant = { 书法: 'ink', 武侠: 'ink', 奇幻: 'ornate', 历史: 'seal', 古装: 'seal', 文艺: 'song', 浪漫: 'editorial', 爱情: 'editorial', 科幻: 'grid', 悬疑: 'condensed', 惊悚: 'condensed', 犯罪: 'condensed', 动作: 'bold', 喜剧: 'playful', 现代: 'grid', 经典: 'classic' };
   const explicit = [
-    { id: 'anora', aliases: ['anora', '阿诺拉'], key: 'script', mood: '浪漫' },
-    { id: 'blossoms', aliases: ['繁花'], key: 'song', mood: '文艺' },
+    { id: 'anora', aliases: ['anora', '阿诺拉'], key: 'script', mood: '浪漫', assetUrls: root.GfiReferenceAssets?.['阿诺拉'] || [] },
+    { id: 'blossoms', aliases: ['繁花'], key: 'song', mood: '文艺', assetUrls: root.GfiReferenceAssets?.['繁花'] || [] },
     { id: 'ink-cinema', aliases: ['一代宗师', '卧虎藏龙', '英雄'], key: 'ink', mood: '武侠' },
   ];
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s:：·'’“”"《》()（）!！?,，。\-]/g, '');
@@ -51,7 +51,7 @@
       families: [...new Set([...preferred, ...base.latin])], cjkFamilies: [...new Set([...preferred, ...base.cjk])],
       color: record.color || base.color, shadow: '0 2px 8px #000b', layout: { ...base.layout },
       tags: [...new Set([...(record.genre || '').split(/[ ·/]+/), ...base.tags])], sourceRecord: record,
-      callable: true, generationMode: 'style_abstraction', rightsStatus: record.rights?.status || 'reference', internalIndex: Boolean(record.internalIndex),
+      callable: true, generationMode: 'style_abstraction', rightsStatus: record.rights?.status || 'reference', internalIndex: Boolean(record.internalIndex), assetUrls: record.assetUrls || root.GfiReferenceAssets?.[record.title] || [],
     };
     generated.set(normalize(record.title), profile); if (record.alternate) generated.set(normalize(record.alternate), profile);
     return profile;
@@ -60,7 +60,8 @@
     const key = normalize(title); if (!key) return null;
     const direct = explicitByKey.get(key);
     if (direct) {
-      const profile = build({ id: direct.id, title: direct.aliases[0], language: /[\p{Script=Han}]/u.test(direct.aliases[0]) ? '中文' : '英文', mood: direct.mood }, direct.key);
+      const assetUrls = direct.assetUrls || direct.aliases.flatMap(alias => root.GfiReferenceAssets?.[alias] || []);
+      const profile = build({ id: direct.id, title: direct.aliases[0], language: /[\p{Script=Han}]/u.test(direct.aliases[0]) ? '中文' : '英文', mood: direct.mood, assetUrls }, direct.key);
       profile.id = direct.id; profile.aliases = direct.aliases; profile.explicit = true;
       return profile;
     }
