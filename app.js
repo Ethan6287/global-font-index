@@ -194,7 +194,8 @@ function previewWorkStyle(canvas,style,font,text,weight,color=style.color){
   TitleStyles.paintSample(canvas,{style,font,text,weight,color});
  }).catch(()=>{canvas.replaceWith(document.createTextNode('字体预览加载失败，请检查网络。'))});
 }
-function previewDerivedGlyphs(canvas,glyphs,color){
+function previewDerivedGlyphs(canvas,glyphs,color,key){
+ if(window.GfiGlyphStyleEngine?.paint){window.GfiGlyphStyleEngine.paint(canvas,glyphs,color,key);return}
  const side=96,hex=(color||'#eee7d6').replace('#','');
  const rgb=[parseInt(hex.slice(0,2),16)||238,parseInt(hex.slice(2,4),16)||238,parseInt(hex.slice(4,6),16)||214];
  canvas.width=side*Math.max(1,glyphs.length);canvas.height=side;
@@ -257,7 +258,7 @@ $('recommend').onclick=()=>{
     ink.style.left=s.x+'%';ink.style.top=s.y+'%';stage.append(ink);
     ink.style.transform=s.align==='left'?'translate(0,-50%)':s.align==='right'?'translate(-100%,-50%)':'translate(-50%,-50%)';
     if(s.shadow)ink.style.filter='drop-shadow(0 2px 8px rgba(0,0,0,.38))';
-    previewDerivedGlyphs(ink,s.derivedGlyphs,s.color);
+    previewDerivedGlyphs(ink,s.derivedGlyphs,s.color,s.profileKey);
    }else if(preset){
     const ink=document.createElement('canvas');
     ink.setAttribute('aria-label',s.text);ink.className='suggestionInk';
