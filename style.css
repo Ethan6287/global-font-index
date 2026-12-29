@@ -185,3 +185,4 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 @media(max-width:760px){.easySteps{grid-template-columns:1fr}.easyStep{min-height:0}}
 .rightsConfirm{display:flex;flex-direction:row;align-items:center;gap:8px;color:#d8cbb3;margin:12px 0}
 .rightsConfirm input{width:auto}
+.fieldHint{display:block;color:#b7a98e;font-size:12px;line-height:1.4;margin-top:5px}
