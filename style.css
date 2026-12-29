@@ -135,6 +135,7 @@ select{background:#171a1e;color:#f3efe5;border:1px solid #40464e;border-radius:8
 .matchEntry{padding:clamp(16px,3vw,28px);border-color:#886b45}
 .matchEntry h2,.coverLibrary h2{margin-top:0}
 .matchFields,.coverFilters{display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px}
+.matchPrompt{grid-column:1/-1}
 .matchMedia{margin-top:14px;padding:16px;background:#292623;border:1px dashed #9d7a4c;border-radius:12px;font-weight:700}
 .matchMedia input{width:100%;margin-top:9px;font-weight:400}
 .autoAiLabel{display:flex;align-items:center;gap:8px}
