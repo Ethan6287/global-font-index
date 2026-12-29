@@ -3,7 +3,7 @@
   const side=96, defaultRefs='繁花永国青舞泉飞石山春秋月江想海';
   const output=by('glyphOutput'), details=by('glyphDetails');
   const optionFonts=new Map(FontCatalog.fonts.map(font=>[font.name,font]));
-  let request=0,activeWorker,result=null,styleResult=null;
+  let request=0,activeWorker,result=null,styleResult=null,derivedResult=null,resultBaseFont=null;
   function canvas(width=side,height=side){
     const node=document.createElement('canvas');
     node.width=width;node.height=height;return node;
@@ -34,7 +34,7 @@
   function clear(){
     request++;
     if(activeWorker)activeWorker.terminate();
-    activeWorker=null;result=null;styleResult=null;output.hidden=true;details.replaceChildren();
+    activeWorker=null;result=null;styleResult=null;derivedResult=null;resultBaseFont=null;output.hidden=true;details.replaceChildren();
     by('glyphRun').disabled=false;by('glyphDownload').disabled=true;by('glyphEdit').hidden=true;
   }
   const styleChoice=by('glyphStyle');
@@ -71,7 +71,8 @@
     status('已生成「'+text+'」 · '+style.label+' · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
   }
   async function applyWorkStyle(text,version){
-    const profile=globalThis.GfiReferenceProfiles?.find(text);
+    const reference=by('glyphReferenceWork').value.trim();
+    const profile=globalThis.GfiReferenceProfiles?.find(reference)||globalThis.GfiReferenceProfiles?.find(text);
     const language=/[\p{Script=Han}]/u.test(text)?'中文':'英文';
     const internalFamilies=language==='中文'
       ? ['ZCOOL XiaoWei','Ma Shan Zheng','Zhi Mang Xing','Liu Jian Mao Cao','Long Cang','Noto Serif SC']
@@ -94,7 +95,8 @@
     const weight=fontWeightFor(font,style.weight);
     await loadFace(font,text,weight);
     if(version!==request)return;
-    styleResult={style,font,text,weight,profile};drawStyle();
+    styleResult={style,font,text,weight,profile,reference};drawStyle();
+    document.dispatchEvent(new CustomEvent('gfi-derived-title',{detail:{text,reference,font,profile}}));
     by('glyphRun').disabled=false;
   }
   function addSample(){
@@ -122,7 +124,7 @@
     openEditor(font,{text,weight,titleStyle:style.id,color:by('glyphColor').value,direction:style.direction,
       tracking:style.tracking,size:124,resolution:coverBoards[style.board||'screen'].resolution,transparent:true});
   };
-  for(const id of ['glyphTitle','glyphFont','glyphReference'])by(id).addEventListener('input',clear);
+  for(const id of ['glyphTitle','glyphReferenceWork','glyphFont','glyphReference'])by(id).addEventListener('input',clear);
   by('glyphFont').addEventListener('focus',()=>updateFontOptions(by('glyphFont').value));
   by('glyphColor').oninput=()=>{if(styleResult)drawStyle();else if(result)draw(result);};
 
@@ -213,7 +215,7 @@
     output.hidden=false;by('glyphDownload').disabled=false;
   }
   function finish(items,message){
-    result=items;draw(items);
+    result=items;derivedResult={text:by('glyphTitle').value.trim(),glyphs:items,font:resultBaseFont,color:by('glyphColor').value};draw(items);
     for(const item of items){
       const chip=document.createElement('span');chip.textContent=item.character+' · '+item.origin;
       if(item.origin!=='原字形')chip.className='needsReview';
@@ -244,9 +246,13 @@
       if(!needed.length){
         await loadFace(style,chars.join(''));
         if(version!==request)return;
+        resultBaseFont=style;
         finish(chars.map(character=>({character,mask:renderGlyph(style,character),origin:'原字形'})),
           '所选字体完整覆盖标题，已使用原字形。');
         return;
+      }
+      if(fromImages&&!by('glyphRightsConfirm').checked){
+        throw new Error('高保真模式需要确认你拥有参考字标或字体样本的使用权。');
       }
       const images=fromImages?samplesFromInputs():null;
       const entered=Array.from(by('glyphReference').value.trim());
@@ -255,6 +261,7 @@
       if(!refs.length)throw new Error('所选字体缺少可用参考字。可填写原字体包含的参考字，或导入单字 PNG。');
       const base=chooseBase([...new Set([...needed,...refs])],style);
       if(!base)throw new Error('目录里暂缺同时覆盖这些参考字和新字的基础字体。');
+      resultBaseFont=base;
       await Promise.all([
         loadFace(base,[...needed,...refs].join('')),
         style?loadFace(style,[...present,...refs].join('')):Promise.resolve(),
@@ -312,11 +319,12 @@
     by('glyphTitle').focus({preventScroll:true});
     by('glyphRun').click();
   }
-  function useReference(text){
+  function useReference(text,reference=''){
     clear();
     by('glyphMode').value='style';
     styleChoice.value='__auto__';
     syncMode();
+    by('glyphReferenceWork').value=reference;
     by('glyphTitle').value=text||by('matchTitle').value.trim()||'动静等观';
     by('glyphInference').scrollIntoView({block:'start'});
     by('glyphTitle').focus({preventScroll:true});
@@ -325,6 +333,7 @@
   window.GlyphWorkbench={
     useStyle,
     useReference,
+    current(){return styleResult?{...styleResult}:derivedResult?{...derivedResult}:null;},
     useFont(font,text){
       clear();by('glyphMode').value='font';syncMode();updateFontOptions(font.name);
       if(text)by('glyphTitle').value=Array.from(text).slice(0,24).join('');
