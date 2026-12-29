@@ -16,3 +16,17 @@ test('Chinese reference profiles keep a usable CJK fallback', () => {
   assert.ok(fonts.length > 0);
   assert.ok(fonts.every(font => !FontCatalog.checkCoverage(font, '动静等观').missing.length));
 });
+
+test('every loaded work record becomes a callable profile', () => {
+  global.ScreenParts = [[{
+    id: 'work-test', title: '隐入尘烟', alternate: 'Return to Dust', language: '中文',
+    mood: '文艺', genre: '剧情 · 文艺', substitute: 'ZCOOL XiaoWei',
+    alternatives: ['Noto Serif SC'], color: '#d8af70', rights: { status: 'reference' },
+  }]];
+  const profile = profiles.find('隐入尘烟');
+  assert.equal(profile.callable, true);
+  assert.equal(profile.generationMode, 'style_abstraction');
+  assert.equal(profile.sourceRecord.title, '隐入尘烟');
+  assert.ok(profiles.resolve(profile, FontCatalog.fonts, '动静等观', '中文').length >= 2);
+  delete global.ScreenParts;
+});
