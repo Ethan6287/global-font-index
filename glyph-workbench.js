@@ -57,6 +57,11 @@
   }
   function drawStyle(){
     const {style,text}=styleResult;
+    if(styleResult.glyphs?.length){
+      draw(styleResult.glyphs);
+      status('已生成「'+text+'」 · '+style.label+' · 原创风格变体 · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
+      return;
+    }
     output.width=style.direction==='vertical'?320:960;
     output.height=style.direction==='vertical'?720:250;
     const context=output.getContext('2d');
@@ -95,7 +100,10 @@
     const weight=fontWeightFor(font,style.weight);
     await loadFace(font,text,weight);
     if(version!==request)return;
-    styleResult={style,font,text,weight,profile,reference};drawStyle();
+    const glyphs=renderStyleGlyphs(font,text,profile,language);
+    styleResult={style,font,text,weight,profile,reference,glyphs};
+    derivedResult={text,glyphs,font,color:style.color,style,profile};
+    drawStyle();
     document.dispatchEvent(new CustomEvent('gfi-derived-title',{detail:{text,reference,font,profile}}));
     by('glyphRun').disabled=false;
   }
@@ -154,6 +162,32 @@
     const y=(side-metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2+metrics.actualBoundingBoxAscent;
     ctx.fillText(character,x,y);
     return alphaOf(ctx,side,side);
+  }
+  function styleModel(profile, language){
+    const key=profile?.key||'song';
+    const models={
+      ink:{width:.9,height:1.08,shear:-.04,strokeX:1,strokeY:0},
+      seal:{width:1.02,height:1.04,shear:0,strokeX:1,strokeY:0},
+      song:{width:1.02,height:.98,shear:0,strokeX:0,strokeY:0},
+      bold:{width:1.08,height:1.02,shear:0,strokeX:2,strokeY:1},
+      grid:{width:.86,height:1.04,shear:0,strokeX:0,strokeY:0},
+      playful:{width:1.06,height:.94,shear:.04,strokeX:1,strokeY:0},
+      roman:{width:.96,height:1.04,shear:0,strokeX:0,strokeY:0},
+      classic:{width:1,height:1,shear:0,strokeX:0,strokeY:0},
+      editorial:{width:.92,height:1.06,shear:0,strokeX:0,strokeY:0},
+      condensed:{width:.78,height:1.08,shear:0,strokeX:0,strokeY:0},
+      ornate:{width:1.04,height:1.04,shear:.03,strokeX:1,strokeY:0},
+      script:{width:1.08,height:.92,shear:.1,strokeX:0,strokeY:0},
+      pop:{width:1.08,height:.96,shear:-.03,strokeX:1,strokeY:1},
+      mono:{width:.9,height:1.02,shear:0,strokeX:0,strokeY:0},
+    };
+    return models[key]||models[language==='中文'?'song':'classic'];
+  }
+  function renderStyleGlyphs(font,text,profile,language){
+    const model=styleModel(profile,language);
+    return Array.from(text).map(character=>({character,mask:globalThis.GlyphModel?.reshape
+      ? globalThis.GlyphModel.reshape(renderGlyph(font,character),model)
+      : renderGlyph(font,character),origin:'原创风格变体 · 待复核'}));
   }
   async function loadPicture(file){
     const url=URL.createObjectURL(file);
