@@ -74,14 +74,24 @@ function colorFor(region,preferred,fallback){
   return score(b)-score(a);
  })[0]||fallback;
 }
+function parsePrompt(prompt=''){
+ const text=String(prompt).toLowerCase();
+ const has=words=>words.some(word=>text.includes(word));
+ const mood=has(['科幻','赛博','未来','cyber','sci-fi'])?'科幻':has(['武侠','江湖','水墨','古装','wuxia'])?'武侠':has(['悬疑','惊悚','犯罪','压迫',' noir','thriller'])?'悬疑':has(['浪漫','爱情','温柔','romance'])?'浪漫':has(['动作','热血','战争','action'])?'动作':has(['历史','年代','复古','民国','period','retro'])?'历史':has(['喜剧','轻快',' playful','comedy'])?'喜剧':has(['文艺','诗意','独立','文艺片','arthouse'])?'文艺':'';
+ const palette=has(['黑金','金色','gold','black'])?'gold':has(['蓝色','冷色','冰冷','blue','cool'])?'cool':has(['红色','猩红','red'])?'red':has(['粉色','柔和','pink','soft'])?'soft':'';
+ const layout=has(['竖排','竖版','vertical'])?'vertical':has(['横排','横版','horizontal'])?'horizontal':has(['紧凑','压迫','密集','tight'])?'tight':has(['留白','极简','minimal','留出空间'])?'open':'';
+ const weight=has(['粗体','厚重','强烈','bold','heavy'])?'bold':has(['细体','纤细','light','delicate'])?'light':'';
+ return {mood,palette,layout,weight,raw:prompt};
+}
 function suggest(image,fonts,samples,language,requestedMood,title,round=0,semantic=null,options={}){
  const a=analyze(image,options.ratio);
+ const intent=options.intent||parsePrompt(options.prompt||'');
  const auto=a.brightness<.34?'悬疑':a.warmth>.12?'浪漫':a.saturation<.14?'文艺':a.brightness>.68?'现代':'科幻';
  const first=semantic?.[0],second=semantic?.[1];
  const semanticUsable=first&&second&&first.score-second.score>=.045;
  const derived=options.derived&&(!options.derived.text||options.derived.text===title)?options.derived:null;
  const profile=root.GfiReferenceProfiles?.find(options.reference||title);
- const mood=requestedMood||profile?.mood||(semanticUsable?first.mood:null)||auto;
+ const mood=requestedMood||intent.mood||profile?.mood||(semanticUsable?first.mood:null)||auto;
  const styleWeights={
   '悬疑':['艺术','衬线','黑体'],'浪漫':['手写','书法','衬线'],'文艺':['衬线','宋体','手写'],
   '现代':['无衬线','黑体','艺术'],'科幻':['无衬线','黑体','艺术'],'历史':['宋体','衬线','书法'],
@@ -138,20 +148,23 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
     {align:'left', size:.76, tracking:.78},
   ];
   const variant = useProfileLayout ? {...variants[0], ...profile.layout} : variants[result.length % variants.length];
-  const color = colorFor(region,derived?.style?.color||profile?.color,palette[result.length % palette.length]);
+  const promptColor=intent.palette==='gold'?'#e8b86a':intent.palette==='cool'?'#d9efff':intent.palette==='red'?'#e85b57':intent.palette==='soft'?'#f0c8d2':'';
+  const color = colorFor(region,derived?.style?.color||promptColor||profile?.color,palette[result.length % palette.length]);
   const shadow = derived?.profile?.shadow || profile?.shadow || (dark?'0 2px 10px #000b':'0 1px 8px #fff8');
   const weightsForFont=root.GfiFontWeights?.[f.name]||[400];
   const weight=weightsForFont.reduce((best,value)=>Math.abs(value-(mood==='动作'||mood==='现代'?700:400))<Math.abs(best-(mood==='动作'||mood==='现代'?700:400))?value:best,weightsForFont[0]);
-  result.push({font:f,text,x:region.x,y:region.y,color,mood,align:variant.align,
-    size:variant.size, tracking:variant.tracking, weight, contrast:dark?'light-on-dark':'dark-on-light',
+  const direction=intent.layout==='vertical'?'vertical':intent.layout==='horizontal'?'horizontal':undefined;
+  const size=intent.layout==='tight'?variant.size*1.08:intent.layout==='open'?variant.size*.88:variant.size;
+  result.push({font:f,text,x:region.x,y:region.y,color,mood,align:variant.align,direction,
+    size, tracking:intent.layout==='tight'?Math.max(.4,variant.tracking-.35):variant.tracking, weight, contrast:dark?'light-on-dark':'dark-on-light',
     shadow, referenceProfile:derived?.profile?.id||profile?.id||null,
     derivedGlyphs:derived?.glyphs?variantGlyphs(derived.glyphs,result.length,profile?.key||derived.profile?.key):null,
     profileKey:profile?.key||derived?.profile?.key||null,
     profileConfidence:derived ? 'derived_reference' : profile ? 'title_reference' : 'visual_heuristic'});
  }
- return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),
+ return {analysis:a,mood,intent,automatic:!requestedMood&&!intent.mood,ai:Boolean(semanticUsable&&!requestedMood),
    reference:profile?{title:profile.sourceRecord?.title||profile.aliases?.[0]||title,key:profile.key,candidates:profileFonts.length,callable:profile.callable!==false}:null,
    results:result};
 }
-root.ImageMatch={analyze,suggest};
+root.ImageMatch={analyze,suggest,parsePrompt};
 })(globalThis);
