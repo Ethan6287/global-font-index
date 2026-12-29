@@ -47,7 +47,8 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
   for(const ch of name+'|'+round)hash=Math.imul(hash^ch.codePointAt(0),16777619)>>>0;
   return (hash%1000)/650;
  }
- const preferred=[...(derived?.font?[derived.font]:[]),...(root.GfiReferenceProfiles?.resolve(profile,fonts,title,language)||[])];
+ const profileFonts=root.GfiReferenceProfiles?.resolve(profile,fonts,title,language)||[];
+ const preferred=[...(derived?.font?[derived.font]:[]),...profileFonts];
  const preferredRank=new Map(preferred.map((font,index)=>[font.name,preferred.length-index]));
  const qualityBias={
   'Noto Sans SC':-3.2,'Noto Sans TC':-2.8,'Noto Serif SC':-.8,
@@ -101,7 +102,9 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
     derivedGlyphs:derived?.glyphs||null,
     profileConfidence:derived ? 'derived_reference' : profile ? 'title_reference' : 'visual_heuristic'});
  }
- return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),results:result};
+ return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),
+   reference:profile?{title:profile.sourceRecord?.title||profile.aliases?.[0]||title,key:profile.key,candidates:profileFonts.length,callable:profile.callable!==false}:null,
+   results:result};
 }
 root.ImageMatch={analyze,suggest};
 })(globalThis);
