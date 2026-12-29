@@ -58,7 +58,7 @@
   function drawStyle(){
     const {style,text}=styleResult;
     if(styleResult.glyphs?.length){
-      draw(styleResult.glyphs);
+      draw(styleResult.glyphs,styleResult.profile?.key);
       status('已生成「'+text+'」 · '+style.label+' · 原创风格变体 · 基础字形 '+styleResult.font.name+' · 可继续编辑。');
       return;
     }
@@ -234,7 +234,11 @@
     ctx.drawImage(picture.node,rect.x,rect.y,rect.w,rect.h,Math.floor((side-w)/2),Math.floor((side-h)/2),w,h);
     return alphaOf(ctx,side,side);
   }
-  function draw(items){
+  function draw(items,effectKey=null){
+    if(effectKey&&globalThis.GfiGlyphStyleEngine?.paint){
+      globalThis.GfiGlyphStyleEngine.paint(output,items,by('glyphColor').value,effectKey);
+      output.hidden=false;by('glyphDownload').disabled=false;return;
+    }
     output.width=side*items.length;output.height=side;
     const ctx=output.getContext('2d');
     const hex=by('glyphColor').value;
