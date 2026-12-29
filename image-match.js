@@ -132,6 +132,7 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
     size:variant.size, tracking:variant.tracking, weight, contrast:dark?'light-on-dark':'dark-on-light',
     shadow, referenceProfile:derived?.profile?.id||profile?.id||null,
     derivedGlyphs:derived?.glyphs?variantGlyphs(derived.glyphs,result.length,profile?.key||derived.profile?.key):null,
+    profileKey:profile?.key||derived?.profile?.key||null,
     profileConfidence:derived ? 'derived_reference' : profile ? 'title_reference' : 'visual_heuristic'});
  }
  return {analysis:a,mood,automatic:!requestedMood,ai:Boolean(semanticUsable&&!requestedMood),
