@@ -16,14 +16,15 @@ function analyze(image,ratio=[16,9]){
  }
  const regions=[];
  for(const y of [.25,.5,.75])for(const x of [.3,.5,.7]){
-  let n=0,s=0,sq=0;
+   let n=0,s=0,sq=0,rs=0,gs=0,bs=0;
   for(let py=Math.floor((y-.09)*h);py<Math.ceil((y+.09)*h);py++)
    for(let px=Math.floor((x-.23)*w);px<Math.ceil((x+.23)*w);px++){
-    const v=lum[py*w+px];s+=v;sq+=v*v;n++;
+    const i=py*w+px,v=lum[i];s+=v;sq+=v*v;rs+=pixels[4*i];gs+=pixels[4*i+1];bs+=pixels[4*i+2];n++;
    }
-  const mean=s/n,variance=Math.max(0,sq/n-mean*mean);
-  const light=mean<.52,contrast=light?(.92-mean):(mean-.08);
-  regions.push({x:Math.round(x*100),y:Math.round(y*100),mean,variance,edge:Math.sqrt(variance),color:light?'#f5e4c3':'#17191d',score:contrast-1.6*Math.sqrt(variance)-.08*Math.abs(x-.5)});
+    const mean=s/n,variance=Math.max(0,sq/n-mean*mean);
+    const light=mean<.52,contrast=light?(.92-mean):(mean-.08);
+    const average=[Math.round(rs/n),Math.round(gs/n),Math.round(bs/n)];
+    regions.push({x:Math.round(x*100),y:Math.round(y*100),mean,variance,edge:Math.sqrt(variance),average,color:light?'#f5e4c3':'#17191d',score:contrast-1.6*Math.sqrt(variance)-.08*Math.abs(x-.5)});
  }
  regions.sort((a,b)=>b.score-a.score);
  return {brightness:sum/(w*h),warmth:warm/(w*h),saturation:saturation/(w*h),detail:edge/(w*h),regions};
@@ -59,6 +60,19 @@ function variantGlyphs(glyphs,index,key){
  const set=models[key]||models.classic;
  const model=set[index%set.length];
  return glyphs.map(item=>({...item,mask:root.GlyphModel.reshape(item.mask,model),origin:'原创风格变体 · 待复核'}));
+}
+function colorLuma(hex){
+ const clean=String(hex||'').replace('#','');if(clean.length!==6)return .8;
+ const rgb=[0,2,4].map(i=>parseInt(clean.slice(i,i+2),16)/255);
+ return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+}
+function colorFor(region,preferred,fallback){
+ const dark=region.mean>=.48;
+ const candidates=[preferred,fallback,...(dark?['#171a20','#34251f','#193b55']:['#f6e3b0','#e8b86a','#f5f0df','#ffffff'])].filter(Boolean);
+ return candidates.sort((a,b)=>{
+  const score=value=>Math.abs(colorLuma(value)-region.mean)+(value===preferred?.trim()?-.12:0);
+  return score(b)-score(a);
+ })[0]||fallback;
 }
 function suggest(image,fonts,samples,language,requestedMood,title,round=0,semantic=null,options={}){
  const a=analyze(image,options.ratio);
@@ -124,7 +138,7 @@ function suggest(image,fonts,samples,language,requestedMood,title,round=0,semant
     {align:'left', size:.76, tracking:.78},
   ];
   const variant = useProfileLayout ? {...variants[0], ...profile.layout} : variants[result.length % variants.length];
-  const color = derived?.style?.color || profile?.color || palette[result.length % palette.length];
+  const color = colorFor(region,derived?.style?.color||profile?.color,palette[result.length % palette.length]);
   const shadow = derived?.profile?.shadow || profile?.shadow || (dark?'0 2px 10px #000b':'0 1px 8px #fff8');
   const weightsForFont=root.GfiFontWeights?.[f.name]||[400];
   const weight=weightsForFont.reduce((best,value)=>Math.abs(value-(mood==='动作'||mood==='现代'?700:400))<Math.abs(best-(mood==='动作'||mood==='现代'?700:400))?value:best,weightsForFont[0]);
