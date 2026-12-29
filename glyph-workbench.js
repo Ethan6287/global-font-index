@@ -312,8 +312,19 @@
     by('glyphTitle').focus({preventScroll:true});
     by('glyphRun').click();
   }
+  function useReference(text){
+    clear();
+    by('glyphMode').value='style';
+    styleChoice.value='__auto__';
+    syncMode();
+    by('glyphTitle').value=text||by('matchTitle').value.trim()||'动静等观';
+    by('glyphInference').scrollIntoView({block:'start'});
+    by('glyphTitle').focus({preventScroll:true});
+    by('glyphRun').click();
+  }
   window.GlyphWorkbench={
     useStyle,
+    useReference,
     useFont(font,text){
       clear();by('glyphMode').value='font';syncMode();updateFontOptions(font.name);
       if(text)by('glyphTitle').value=Array.from(text).slice(0,24).join('');

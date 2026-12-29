@@ -259,7 +259,7 @@ $('recommend').onclick=()=>{
    const edit=document.createElement('button');edit.textContent='编辑方案';
    edit.onclick=()=>openEditor(s.font,{size:90,transparent:false,...s,resolution:board?.resolution||'1920x1080'});
    const derive=document.createElement('button');derive.type='button';derive.textContent='推导新字';
-   derive.onclick=()=>preset?GlyphWorkbench.useStyle(preset.id,s.text):GlyphWorkbench.useFont(s.font,s.text);
+   derive.onclick=()=>s.referenceProfile?GlyphWorkbench.useReference(s.text):preset?GlyphWorkbench.useStyle(preset.id,s.text):GlyphWorkbench.useFont(s.font,s.text);
    meta.append(name,edit,derive);card.append(stage,meta);
    const reason=document.createElement('p');reason.className='notice';reason.textContent=(preset?'画面分析方案 · 基础字体 '+s.font.name:s.referenceProfile?'参考字形推导 · '+s.font.style:s.font.style+' · '+s.mood+' 风格建议')+' · 已检查标题字符覆盖';card.append(reason);
    const feedback=document.createElement('div');feedback.className='suggestionFeedback';
