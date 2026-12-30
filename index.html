@@ -154,7 +154,8 @@
 <label>排版特征<input id="trainingLayout" maxlength="100" placeholder="例如：横排、居中、宽字距、上方留白"></label>
 <label>作品或参考名称<input id="trainingReference" maxlength="100" placeholder="例如：繁花、阿诺拉"></label>
 <label>来源链接（可选）<input id="trainingSource" type="url" placeholder="https://"></label>
-<label>素材权利状态<select id="trainingRights"><option value="not_confirmed">未确认，仅作待核实参考</option><option value="reference_only">仅个人参考，不进入模型训练</option><option value="licensed">已获得训练或分析授权</option><option value="owned">我拥有该素材及训练权利</option><option value="public_domain">已确认属于公共领域</option></select></label>
+<label>训练数据权限状态<select id="trainingRights"><option value="not_confirmed">未确认，仅作待核实参考</option><option value="reference_only">仅本地参考，不纳入共享训练集</option><option value="licensed">已获得训练或分析授权</option><option value="owned">我拥有该素材及训练权利</option><option value="public_domain">已确认属于公共领域</option></select></label>
+<p class="notice">这个状态只控制素材能否进入训练集。它不授予字体或海报的使用权；用户能否商用，要另看字体许可证、字标授权和最终输出的使用范围。</p>
 <div class="rightsActions"><button id="trainingSave" type="button" disabled>保存训练样本</button><button id="trainingExport" type="button">导出训练数据</button><label class="buttonLike">导入训练数据<input id="trainingImport" type="file" accept="application/json,.json" hidden></label></div>
 </div>
 </div>
