@@ -16,7 +16,7 @@
     const x=box.x*canvas.width,y=box.y*canvas.height,w=box.w*canvas.width,h=box.h*canvas.height;
     ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,0,canvas.width,y);ctx.fillRect(0,y,x,h);ctx.fillRect(x+w,y,canvas.width-x-w,h);ctx.fillRect(0,y+h,canvas.width,canvas.height-y-h);
     ctx.strokeStyle='#f0c783';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(x,y,w,h);
-    by('trainingSave').disabled=!media||!by('trainingText').value.trim()||!by('trainingMood').value||!by('trainingRights').checked;
+    by('trainingSave').disabled=!media||!by('trainingText').value.trim()||!by('trainingMood').value;
   }
   function point(event){const r=canvas.getBoundingClientRect();return{x:clamp((event.clientX-r.left)/r.width,0,1),y:clamp((event.clientY-r.top)/r.height,0,1)}}
   canvas.addEventListener('pointerdown',event=>{if(!media)return;drag=point(event);canvas.setPointerCapture(event.pointerId)});
@@ -34,7 +34,7 @@
       const card=document.createElement('article');card.className='trainingSample';
       if(sample.cropData){const image=new Image();image.src=sample.cropData;card.append(image)}
       const title=document.createElement('strong');title.textContent=sample.title;card.append(title);
-      const info=document.createElement('p');info.textContent=[sample.category,sample.mood,sample.palette,sample.layout].filter(Boolean).join(' · ');card.append(info);
+      const info=document.createElement('p');info.textContent=[sample.category,sample.mood,sample.palette,sample.layout,sample.trainingEligible?'可训练':'待核实'].filter(Boolean).join(' · ');card.append(info);
       const remove=document.createElement('button');remove.type='button';remove.textContent='删除';remove.onclick=()=>{samples=samples.filter(item=>item.id!==sample.id);writeStore();renderSamples()};card.append(remove);wrap.append(card);
     });
   }
@@ -50,9 +50,9 @@
   by('trainingTime').oninput=()=>{if(media?.videoWidth){by('trainingTimeValue').textContent=Number(by('trainingTime').value).toFixed(2)+' 秒';media.currentTime=Number(by('trainingTime').value)}};
   ['trainingText','trainingMood','trainingRights'].forEach(id=>by(id).addEventListener('input',draw));
   by('trainingSave').onclick=()=>{
-    if(!media||!by('trainingText').value.trim()||!by('trainingMood').value||!by('trainingRights').checked){status('请先上传素材、填写标题和风格，并确认拥有使用权。');return}
-    const size=sourceSize();const sample={id:'train-'+Date.now(),title:by('trainingText').value.trim(),category:by('trainingCategory').value,mood:by('trainingMood').value,palette:by('trainingPalette').value.trim(),layout:by('trainingLayout').value.trim(),reference:by('trainingReference').value.trim(),source:by('trainingSource').value.trim(),sourceType,frameTime:sourceType==='video'?Number(by('trainingTime').value):null,box:{...box},imageWidth:size.width,imageHeight:size.height,cropData:cropData(),createdAt:new Date().toISOString(),rightsConfirmed:true};
-    samples.push(sample);if(!writeStore()){status('样本已生成，但浏览器存储空间不足。请立即点击“导出训练数据”。')}else status('训练样本已保存。可以继续标注下一张，或导出训练数据。');renderSamples();
+    if(!media||!by('trainingText').value.trim()||!by('trainingMood').value){status('请先上传素材、填写标题和主要风格。');return}
+    const rightsStatus=by('trainingRights').value,size=sourceSize();const sample={id:'train-'+Date.now(),title:by('trainingText').value.trim(),category:by('trainingCategory').value,mood:by('trainingMood').value,palette:by('trainingPalette').value.trim(),layout:by('trainingLayout').value.trim(),reference:by('trainingReference').value.trim(),source:by('trainingSource').value.trim(),sourceType,frameTime:sourceType==='video'?Number(by('trainingTime').value):null,box:{...box},imageWidth:size.width,imageHeight:size.height,cropData:cropData(),createdAt:new Date().toISOString(),rightsStatus,trainingEligible:['licensed','owned','public_domain'].includes(rightsStatus)};
+    samples.push(sample);if(!writeStore()){status('样本已生成，但浏览器存储空间不足。请立即点击“导出训练数据”。')}else status(sample.trainingEligible?'训练样本已保存，可用于后续训练。':'样本已保存为待核实参考，不会进入训练集。');renderSamples();
   };
   by('trainingExport').onclick=()=>{if(!samples.length){status('还没有可导出的训练样本。');return}const blob=new Blob([JSON.stringify({schemaVersion:'gfi-training-v1',samples},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gfi-training-samples.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   by('trainingImport').onchange=async()=>{const file=by('trainingImport').files[0];if(!file)return;try{const value=JSON.parse(await file.text()),incoming=Array.isArray(value)?value:value.samples;if(!Array.isArray(incoming))throw Error();samples=[...samples,...incoming.filter(item=>item?.title&&item?.box)];writeStore();renderSamples();status('训练数据已导入 '+incoming.length+' 条。')}catch{status('训练数据文件格式不正确。')}by('trainingImport').value=''};
