@@ -3,7 +3,7 @@
 <body>
 <header><div class="brand"><b>G<i>F</i></b><div>Global Font Index<small>全球字体索引</small></div></div><div class="headerActions"><button id="favorites">♡ 收藏夹 <span id="count">0</span></button><button id="compareOpen">字体对比 <span id="compareCount">0</span></button><button id="projectsOpen">项目草稿</button><button id="stylesOpen">常用样式</button><button id="prefsOpen">推荐偏好</button><button id="researchOpen">研究资料</button><button id="transferOpen">工作区备份</button></div></header>
 <main>
-<nav class="studioNav" aria-label="工具导航"><a href="#autoMatch">AI 自动匹配</a><a href="#glyphInference">推导新字</a><a href="#gallery">字体画廊</a><a href="#calligraphy">碑帖书法</a></nav>
+<nav class="studioNav" aria-label="工具导航"><a href="#autoMatch">AI 自动匹配</a><a href="#glyphInference">推导新字</a><a href="#trainingWorkbench">训练工作台</a><a href="#gallery">字体画廊</a><a href="#calligraphy">碑帖书法</a></nav>
 <section class="intro"><h1>给画面配上合适的标题</h1><p>导入图片或视频，系统从内部参考字形和全球字体索引中检索，自动生成可编辑的字体、颜色和排版方案。字体画廊收录 <strong id="catalogCount"></strong> 款字体。</p></section>
 <section id="easyStart" class="easyStart" aria-labelledby="easyStartHeading">
 <div class="eyebrow">QUICK TITLE STUDIO</div><h2 id="easyStartHeading">先生成字形，再匹配画面</h2>
@@ -135,6 +135,31 @@
 <p id="videoStatus" role="status">选择本地视频后，可定位画面并截取一帧。</p>
 </details>
 
+<section id="trainingWorkbench" class="trainingWorkbench" aria-labelledby="trainingTitle">
+<div class="eyebrow">TRAINING DATA WORKBENCH</div>
+<h2 id="trainingTitle">训练数据标注工作台</h2>
+<p>上传你有权使用的海报或视频，框选标题并填写标签。保存后可导出训练数据，用来提升字体检索、字形推导和排版推荐。</p>
+<div class="trainingGrid">
+<div>
+<label>选择图片或视频<input id="trainingFile" type="file" accept="image/*,video/*"></label>
+<div id="trainingStage" class="trainingStage" hidden><canvas id="trainingCanvas" aria-label="训练素材和标题框"></canvas></div>
+<label id="trainingTimeField" hidden>视频时间 <output id="trainingTimeValue">0.00 秒</output><input id="trainingTime" type="range" min="0" max="1" step="0.01" value="0"></label>
+<p id="trainingStatus" class="notice" role="status">请选择素材。</p>
+</div>
+<div class="trainingFields">
+<label>标题文字<input id="trainingText" maxlength="100" placeholder="例如：隐入尘烟"></label>
+<label>内容类别<select id="trainingCategory"><option value="screen">影视剧标题</option><option value="album">音乐专辑标题</option><option value="novel">小说封面标题</option><option value="calligraphy">碑帖书法</option></select></label>
+<label>主要风格<select id="trainingMood"><option value="">请选择</option><option>历史</option><option>武侠</option><option>科幻</option><option>浪漫</option><option>动作</option><option>文艺</option><option>悬疑</option><option>现代</option><option>书法</option><option>喜剧</option></select></label>
+<label>颜色和质感<input id="trainingPalette" maxlength="100" placeholder="例如：黑金、低饱和、颗粒纹理"></label>
+<label>排版特征<input id="trainingLayout" maxlength="100" placeholder="例如：横排、居中、宽字距、上方留白"></label>
+<label>作品或参考名称<input id="trainingReference" maxlength="100" placeholder="例如：繁花、阿诺拉"></label>
+<label>来源链接（可选）<input id="trainingSource" type="url" placeholder="https://"></label>
+<label class="rightsConfirm"><input id="trainingRights" type="checkbox"> 我确认拥有该素材的训练或分析使用权</label>
+<div class="rightsActions"><button id="trainingSave" type="button" disabled>保存训练样本</button><button id="trainingExport" type="button">导出训练数据</button><label class="buttonLike">导入训练数据<input id="trainingImport" type="file" accept="application/json,.json" hidden></label></div>
+</div>
+</div>
+<div id="trainingSamples" class="trainingSamples"></div>
+</section>
 <section id="calligraphy" class="callSection" aria-labelledby="callTitle">
 <div class="eyebrow">CHINESE CALLIGRAPHY / V0.4</div>
 <h2 id="callTitle">中文碑帖与书法专题</h2>
@@ -288,4 +313,4 @@
 <p class="notice">请核实权利人及具体授权范围。草稿不会自动发送。</p>
 <label>询问内容<textarea id="licenseText" rows="12"></textarea></label>
 <div class="rightsActions"><button id="licenseDownload">下载草稿</button></div></dialog>
-<script src="glyph-style-engine.js?v=1"></script><script src="reference-asset-index.js?v=3"></script><script src="reference-asset-index-1.js?v=1"></script><script src="reference-asset-index-2.js?v=1"></script><script src="reference-asset-index-3.js?v=1"></script><script src="reference-asset-index-4.js?v=1"></script><script src="reference-asset-index-5.js?v=1"></script><script src="reference-asset-index-6.js?v=1"></script><script src="reference-asset-loader.js?v=2"></script><script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="reference-profile-index.js?v=1"></script><script src="reference-profiles.js?v=4"></script><script src="image-match.js?v=precision7"></script><script src="font-weights.js?v=1"></script><script src="cover-catalog.js?v=2"></script><script src="title-styles.js?v=3"></script><script src="app.js?v=precision3"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="screen-original-evidence.js?v=1"></script><script src="screen-poster-matches.js?v=ink2"></script><script src="screen-ink-store.js?v=1"></script><script src="market.js?v=workstyles2"></script><script src="cover-hub.js?v=2"></script><script src="glyph-model.js?v=2"></script><script src="glyph-workbench.js?v=7"></script><script src="studio.js?v=workstyles3"></script><script src="poster-reference.js?v=ink1"></script><script src="poster-ink.js?v=2"></script><script src="creator-ai.js?v=covers1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script></body></html>
+<script src="glyph-style-engine.js?v=1"></script><script src="reference-asset-index.js?v=3"></script><script src="reference-asset-index-1.js?v=1"></script><script src="reference-asset-index-2.js?v=1"></script><script src="reference-asset-index-3.js?v=1"></script><script src="reference-asset-index-4.js?v=1"></script><script src="reference-asset-index-5.js?v=1"></script><script src="reference-asset-index-6.js?v=1"></script><script src="reference-asset-loader.js?v=2"></script><script src="font-coverage-1.js?v=03"></script><script src="font-coverage-2.js?v=03"></script><script src="font-coverage-3.js?v=03"></script><script src="font-coverage-4.js?v=03"></script><script src="font-data.js?v=03"></script><script src="catalog.js?v=03"></script><script src="reference-profile-index.js?v=1"></script><script src="reference-profiles.js?v=4"></script><script src="image-match.js?v=precision7"></script><script src="font-weights.js?v=1"></script><script src="cover-catalog.js?v=2"></script><script src="title-styles.js?v=3"></script><script src="app.js?v=precision3"></script><script src="screen-part-5.js?v=1"></script><script src="screen-part-6.js?v=1"></script><script src="screen-part-7.js?v=1"></script><script src="screen-part-8.js?v=1"></script><script src="screen-part-1.js?v=1"></script><script src="screen-part-2.js?v=1"></script><script src="screen-part-3.js?v=1"></script><script src="screen-part-4.js?v=1"></script><script src="rights-catalog.js?v=3"></script><script src="screen-art-direction.js?v=1"></script><script src="creator-workspace.js?v=3"></script><script src="screen-original-evidence.js?v=1"></script><script src="screen-poster-matches.js?v=ink2"></script><script src="screen-ink-store.js?v=1"></script><script src="market.js?v=workstyles2"></script><script src="cover-hub.js?v=2"></script><script src="glyph-model.js?v=2"></script><script src="glyph-workbench.js?v=7"></script><script src="studio.js?v=workstyles3"></script><script src="poster-reference.js?v=ink1"></script><script src="poster-ink.js?v=2"></script><script src="creator-ai.js?v=covers1"></script><script src="workspace-transfer.js?v=1"></script><script src="calligraphy-data.js?v=1"></script><script src="calligraphy.js?v=1"></script><script src="training-workbench.js?v=1"></script></body></html>
